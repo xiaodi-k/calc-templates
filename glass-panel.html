@@ -454,7 +454,7 @@
         <p id="interlayerModulus" class="hint"></p>
         <details id="interlayerData"><summary>厂家剪切模量原始数据 · G / MPa</summary>
           <div id="interlayerTables"></div>
-          <p class="hint">来源：用户提供的厂家参数汇总截图，标注 SGP 为 DuPont SentryGlas®、PVB 为 Saflex；未注明资料版本及具体产品牌号。本表按截图原值录入，不代表所有同类胶片。计算固定采用 24°C、3 秒；其余温度与时长仅供查阅。截图另注“取 30°C”，本次按指定的 24°C 行取值。</p>
+          <p class="hint">来源：用户于 2026-12-04 更正的厂家参数汇总截图，标注 SGP 为 DuPont SentryGlas®、PVB 为 Saflex；未注明原资料版本及具体产品牌号。本表按最新截图录入，不代表所有同类胶片。风荷载固定采用 PVB 30°C / 3 秒、SGP 50°C / 3 秒（表中高亮）；其余条件仅供查阅。PVB 50°C / 3 秒按用户最新更正取 0.44 MPa。</p>
         </details>
         <details><summary>风荷载口径与适用范围</summary>
           <p class="hint">输入未折减的 ASCE 7 C&amp;C 风压 <b>W</b>。按本项目指定：强度用 <b>1.0W</b>，面板风挠度用 <b>0.42W</b>。IBC 2024 §2404.1 的竖直玻璃强度比较为 0.6W，本页按你的要求保留更保守的 1.0W。若资料已是 ASD 或 SLS 压力，应先核对并还原输入口径。</p>
@@ -647,8 +647,8 @@
     <br>图示：面板尺寸与支承平面图（红色虚线为支承边）、玻璃配置断面图（自室外至室内，标各组实际总厚度、
     t 各片玻璃厚、ts 胶片厚、空气层 A，均可在图上直接改）、荷载受力简图（自重 Dead Load 与
     风荷载 Wind Load，地震与冲击荷载不在图中表示）。
-    </span><span id="usFooter" hidden>ASTM E1300-16 附录 X6 / X7 风荷载独立应力分析；默认直接采用输入厚度，X9 两片夹层按 24°C / 3 秒剪切模量计算。边缘固定采用倒棱边许用应力。强度 1.0W、面板风挠度 0.42W 为项目设置。非 NFL 图表校核；适用条件及需复核项详见计算书。</span>
-    <span class="ver">版本 1.20.7 · 2026-12-03</span>
+    </span><span id="usFooter" hidden>ASTM E1300-16 附录 X6 / X7 风荷载独立应力分析；默认直接采用输入厚度，X9 两片夹层采用 PVB 30°C / 3 秒、SGP 50°C / 3 秒剪切模量。边缘固定采用倒棱边许用应力。强度 1.0W、面板风挠度 0.42W 为项目设置。非 NFL 图表校核；适用条件及需复核项详见计算书。</span>
+    <span class="ver">版本 1.20.8 · 2026-12-04</span>
   </footer>
 
 <script>
@@ -900,21 +900,23 @@ function calcGlass(p) {
    Seamed-edge allowable values remain fixed; no duration or GTF multiplier. */
 const ASTM_SURFACE = { AN: 23.3, HS: 46.6, FT: 93.1 };
 const ASTM_EDGE = { AN: 18.3, HS: 36.5, FT: 73.0 };
-// User-supplied manufacturer summary, received 2026-12-03. Product grade / edition not supplied.
+// User-corrected manufacturer summary, received 2026-12-04. Product grade / edition not supplied.
+// Latest user correction overrides the workbook: PVB at 50 C / 3 s is 0.44 MPa.
 const INTERLAYER_MODULI = {
   durations:['3 秒','1 分钟','1 小时','1 天','1 个月','10 年'],
-  SGP:{source:'DuPont · SentryGlas®（截图标注）',rows:[
+  SGP:{source:'DuPont · SentryGlas®（截图标注）',windTemperature:50,rows:[
     [24,193,173,142,111,73.2,43.3],
-    [50,11.3,4.2,2.8,2.2,2,2],
+    [50,26.4,11.3,4.2,2.8,2.2,2],
     [80,1.32,0.83,0.32,0.25,0.21,0.18]]},
-  PVB:{source:'Saflex（截图标注）',rows:[
-    [24,8.06,1.64,0.84,0.508,0.372,0.266],
-    [50,0.971,0.75,0.44,0.281,0.069,0.052],
-    [80,0.4,0.29,0.052,0.052,0.052,0.052]]}
+  PVB:{source:'Saflex（截图标注）',windTemperature:30,rows:[
+    [20,8.06,1.64,0.84,0.508,0.372,0.266],
+    [30,0.971,0.753,0.44,0.281,0.069,0.052],
+    [50,0.44,0.29,0.052,0.052,0.052,0.052]]}
 };
 function windInterlayerG(material) {
   if (!['SGP','PVB'].includes(material)) throw Error('请选择 PVB 或 SGP 夹层。');
-  return INTERLAYER_MODULI[material].rows[0][1];
+  const data=INTERLAYER_MODULI[material];
+  return data.rows.find(row=>row[0]===data.windTemperature)[1];
 }
 const ASTM_MIN_T = { 2:1.80, 2.5:2.16, 2.7:2.59, 3:2.92, 4:3.78,
   5:4.57, 6:5.56, 8:7.42, 10:9.02, 12:11.91, 16:15.09, 19:18.26,
@@ -991,7 +993,7 @@ function calcGlassASTM(p) {
       const ts=g.plies.map(q=>q.t);
       g.sumC=ts.reduce((s,t)=>s+t**3,0);
       g.sg=G>0&&ts.length>1;
-      if (g.sg && ts.length!==2) throw Error('ASTM X9 仅用于两片夹层；固定 24°C / 3 秒剪切模量的三片及以上夹层尚未实现，请另行分析。不能逐次套用两片公式。');
+      if (g.sg && ts.length!==2) throw Error('ASTM X9 仅用于两片夹层；采用非零剪切模量的三片及以上夹层尚未实现，请另行分析。不能逐次套用两片公式。');
       g.lam=g.sg?laminatePair(ts[0],ts[1],p.tv,G,p.E,L):null;
       // X9.6-X9.8: use the uncapped formula and each ply's own effective stress thickness.
       g.teW=g.sg?g.lam.teW0:Math.cbrt(g.sumC);
@@ -1192,7 +1194,7 @@ function tex2html(src) {
 
   document.getElementById('interlayerTables').innerHTML=['SGP','PVB'].map(material=>{
     const data=INTERLAYER_MODULI[material];
-    return '<h4>'+material+' · '+data.source+'</h4><div class="modulus-scroll" tabindex="0" role="region" aria-label="'+material+' 剪切模量表，可横向滚动"><table class="modulus-table"><caption>剪切模量 G / MPa</caption><thead><tr><th scope="col">温度</th>'+INTERLAYER_MODULI.durations.map(d=>'<th scope="col">'+d+'</th>').join('')+'</tr></thead><tbody>'+data.rows.map(row=>'<tr><th scope="row">'+row[0]+'°C</th>'+row.slice(1).map((g,i)=>'<td'+(row[0]===24&&i===0?' class="adopted" title="本次计算采用"':'')+'>'+g+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    return '<h4>'+material+' · '+data.source+'</h4><div class="modulus-scroll" tabindex="0" role="region" aria-label="'+material+' 剪切模量表，可横向滚动"><table class="modulus-table"><caption>剪切模量 G / MPa</caption><thead><tr><th scope="col">温度</th>'+INTERLAYER_MODULI.durations.map(d=>'<th scope="col">'+d+'</th>').join('')+'</tr></thead><tbody>'+data.rows.map(row=>'<tr><th scope="row">'+row[0]+'°C</th>'+row.slice(1).map((g,i)=>'<td'+(row[0]===data.windTemperature&&i===0?' class="adopted" title="该材料风荷载计算取值"':'')+'>'+g+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   }).join('');
 
   const f0 = x => x.toFixed(0);
@@ -2088,15 +2090,50 @@ function tex2html(src) {
   function syncASTMHints() {
     if (!isASTM()) return;
     const cfg=getCurrentConfig();
-    el.interlayerModulus.textContent='夹层 '+GS.inter+'：G = '+windInterlayerG(GS.inter)+' MPa（24°C / 风荷载 3 秒），随图中胶片种类自动切换。X9 仅支持每组两片玻璃。';
-    el.cfgHint.textContent=cfg.note+'（共 '+totalPlies(cfg.struct)+' 片 / '+cfg.struct.length+' 组）。ASTM 独立应力分析：仅计算风荷载，夹层 G 固定按 24°C / 3 秒取值。';
+    el.interlayerModulus.textContent='夹层 '+GS.inter+'：G = '+windInterlayerG(GS.inter)+' MPa（'+INTERLAYER_MODULI[GS.inter].windTemperature+'°C / 风荷载 3 秒），随图中胶片种类自动切换。X9 仅支持每组两片玻璃。';
+    el.cfgHint.textContent=cfg.note+'（共 '+totalPlies(cfg.struct)+' 片 / '+cfg.struct.length+' 组）。ASTM 独立应力分析：仅计算风荷载；PVB 30°C / 3 秒，SGP 50°C / 3 秒。';
     el.spanHint.textContent=el.support.value==='pt4'
       ?'四点支承：美标需另行分析孔边局部应力，本页不提供此工况的美标通过结论。'
       :'四边简支采用 Navier 线弹性板解；对边采用单向简支梁条带。均检查大面及边缘应力，不使用 JGJ 大挠度折减。挠度限值为项目输入。';
     el.sectionHint.textContent='断面从室外至室内；各片 t 可在图中修改。'+
       (el.thicknessBasis.value==='table'?'图中为公称厚度，计算按表 4 转为最小厚度。':'计算厚度直接采用图中输入 t。')+
-      '夹层 PVB / SGP 自动采用 24°C / 3 秒的厂家剪切模量。';
+      '夹层自动采用 PVB 30°C / 3 秒、SGP 50°C / 3 秒的剪切模量。';
     el.loadCap.textContent='风荷载 W 在图中修改：强度 1.0W，风挠度 0.42W。本模式仅计算风荷载。';
+  }
+  function astmThicknessSteps(p,r) {
+    // Render the exact quantities used by the solver; no China-mode caps or ply averaging.
+    const V=x=>String(Number(x.toPrecision(7)));
+    const mm='\\ \\mathrm{mm}';
+    const basis=p.thicknessBasis==='table'?'输入公称厚度按表 4 换为最小厚度。':'直接采用输入厚度，不自动扣减。';
+    return r.groups.map((g,i)=>{
+      const title='第 '+(i+1)+' 组 · '+(g.lam?'夹层等效厚度':'单片玻璃厚度');
+      const inputs=g.plies.map((q,j)=>'第 '+(j+1)+' 片 '+N(q.nominal)+' → '+N(q.t)+' mm').join('；');
+      if (!g.lam) return {t:title,n:basis+' '+inputs+'。单片不涉及夹层剪力传递。',L:[
+        fxl('单片','h_{e,w}=h_{1,e}=t_1',V(g.plies[0].t),f2(g.teW)+mm)]};
+      const m=g.lam,t1=g.plies[0].t,t2=g.plies[1].t;
+      return {t:title,n:basis+' '+inputs+'。ASTM E1300-16 X9.1–X9.8；'+p.interlayer+' 取 '+INTERLAYER_MODULI[p.interlayer].windTemperature+'°C / 3 秒，G = '+r.G+' MPa（用户更正的厂家参数汇总表）。hₑ,w 用于挠度及组间刚度分配；h₁,e、h₂,e 分别用于两片玻璃应力。以下结果按未舍入数值计算。',L:[
+        fxl('胶片','t_v',V(p.tv),V(p.tv)+mm),
+        fxl('玻璃','E',V(p.E),V(p.E)+'\\ \\mathrm{MPa}'),
+        fxl('夹层','G',String(r.G),String(r.G)+'\\ \\mathrm{MPa}'),
+        fxl('跨度','L',V(r.L),V(r.L)+mm),
+        fxl('中心距','h_s=\\frac{t_1+t_2}{2}+t_v',
+          '\\frac{'+V(t1)+'+'+V(t2)+'}{2}+'+V(p.tv),V(m.ts)+mm),
+        fxl('几何','h_{s,1}=\\frac{h_s t_1}{t_1+t_2}',
+          '\\frac{'+V(m.ts)+'\\times '+V(t1)+'}{'+V(t1)+'+'+V(t2)+'}',V(m.ts1)+mm),
+        fxl('几何','h_{s,2}=\\frac{h_s t_2}{t_1+t_2}',
+          '\\frac{'+V(m.ts)+'\\times '+V(t2)+'}{'+V(t1)+'+'+V(t2)+'}',V(m.ts2)+mm),
+        fxl('单位宽度','I_s=t_1 h_{s,2}^{2}+t_2 h_{s,1}^{2}',
+          V(t1)+'\\times '+V(m.ts2)+'^2+'+V(t2)+'\\times '+V(m.ts1)+'^2',V(m.Is)+'\\ \\mathrm{mm^3}'),
+        fxl('剪力传递','\\Gamma=\\frac{1}{1+9.6\\frac{E I_s t_v}{G h_s^2 L^2}}',
+          '\\frac{1}{1+9.6\\frac{'+V(p.E)+'\\times '+V(m.Is)+'\\times '+V(p.tv)+'}{'+r.G+'\\times '+V(m.ts)+'^2\\times '+V(r.L)+'^2}}',V(m.Gamma)),
+        fxl('挠度厚度','h_{e,w}=\\sqrt[3]{t_1^3+t_2^3+12\\Gamma I_s}',
+          '\\sqrt[3]{'+V(t1)+'^3+'+V(t2)+'^3+12\\times '+V(m.Gamma)+'\\times '+V(m.Is)+'}',f2(g.teW)+mm),
+        fxl('第 1 片','h_{1,e}=\\sqrt{\\frac{h_{e,w}^3}{t_1+2\\Gamma h_{s,2}}}',
+          '\\sqrt{\\frac{'+V(g.teW)+'^3}{'+V(t1)+'+2\\times '+V(m.Gamma)+'\\times '+V(m.ts2)+'}}',f2(g.plies[0].tEff)+mm),
+        fxl('第 2 片','h_{2,e}=\\sqrt{\\frac{h_{e,w}^3}{t_2+2\\Gamma h_{s,1}}}',
+          '\\sqrt{\\frac{'+V(g.teW)+'^3}{'+V(t2)+'+2\\times '+V(m.Gamma)+'\\times '+V(m.ts1)+'}}',f2(g.plies[1].tEff)+mm)
+      ]};
+    });
   }
   function renderASTM(p,r) {
     const maxF=Math.max(...r.groups.map(g=>g.flex.ratio));
@@ -2108,7 +2145,7 @@ function tex2html(src) {
       '<div class="item"><div class="k">风应力利用率</div><div class="v">'+f3(maxS)+'</div><div class="sub">'+badge(maxS)+' · 大面 / 边缘控制</div></div>';
     const kv=[['规范','ASTM E1300-16 X6 / X7'],['风压 W',N(p.wk)+' kPa'],['强度风压 1.0W',N(p.wk)+' kPa'],
       ['面板风挠度压力 0.42W',f3(0.42*p.wk)+' kPa'],['项目挠度限值 L/'+N(p.defDiv),f2(r.defLim)+' mm'],
-      ['计算跨度 L',N(r.L)+' mm'],['E / ν',N(p.E)+' MPa / '+N(p.nu)],['夹层 '+p.interlayer+' · 24°C / 3 秒',N(r.G)+' MPa'],
+      ['计算跨度 L',N(r.L)+' mm'],['E / ν',N(p.E)+' MPa / '+N(p.nu)],['夹层 '+p.interlayer+' · '+INTERLAYER_MODULI[p.interlayer].windTemperature+'°C / 3 秒',r.G+' MPa'],
       ['夹层厚度',N(p.tv)+' mm'],['厚度口径',p.thicknessBasis==='table'?'表 4 最小厚度':'直接采用输入厚度'],
       ['大面弯矩系数',r.bm.toFixed(5)],['边缘弯矩系数',r.bmEdge.toFixed(5)],['边缘许用依据','固定采用倒棱边（Seamed）']];
     document.getElementById('basic').innerHTML=kv.map(x=>'<div><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>').join('')+
@@ -2130,9 +2167,9 @@ function tex2html(src) {
       {t:'依据与风荷载口径',n:ref+' 仅考虑风荷载。W 采用未折减的 ASCE C&C 风压；按项目要求强度 1.0W，面板风挠度 0.42W。',L:[
         fxl('强度','q_W=1.0W','1.0\\times '+N(p.wk),N(p.wk)+'\\ \\mathrm{kPa}'),
         fxl('风挠度','q_{W,def}=0.42W','0.42\\times '+N(p.wk),f3(0.42*p.wk)+'\\ \\mathrm{kPa}')]},
-      {t:'输入厚度、夹层与分配',n:(p.thicknessBasis==='table'?'公称厚度按表 4 换算。':'计算厚度直接采用输入值，不自动扣减。')+' 两片夹层采用 X9.1–X9.8，逐片计算应力有效厚度；'+p.interlayer+' 的 G = '+N(r.G)+' MPa，取用户提供的厂家参数汇总图 24°C / 3 秒值。中空按各组弯曲刚度比近似分配，未计中国外片 1.1。',L:r.groups.flatMap((g,i)=>[
-        fxl('组 '+(i+1),'\\lambda_i=\\frac{h_{i,w}^{3}}{Σ h_{j,w}^{3}}','\\frac{'+f2(g.teW)+'^3}{'+r.groups.map(x=>f2(x.teW)+'^3').join('+')+'}',f4(g.share)),
-        fxl('组 '+(i+1),'h_{w}',f2(g.teW),f2(g.teW)+'\\ \\mathrm{mm}')])},
+      ...astmThicknessSteps(p,r),
+      {t:'组间风荷载分配',n:'采用上列各组挠度有效厚度，按弯曲刚度比近似分配；单组分配系数为 1。未计中国外片 1.1。',L:r.groups.map((g,i)=>
+        fxl('组 '+(i+1),'\\lambda_i=\\frac{h_{i,e,w}^{3}}{\\Sigma h_{j,e,w}^{3}}','\\frac{'+f2(g.teW)+'^3}{'+r.groups.map(x=>f2(x.teW)+'^3').join('+')+'}',f4(g.share)))},
       {t:'面板风挠度',n:(r.two?'单向条带 I = h³/12，D = EI，μ = 5/384。':'Navier 双正弦级数线弹性板解，D = Eh³/[12(1−ν²)]。')+' 不采用 JGJ η；全幅 W 的线性挠度 / 有效厚度 > 0.5 时提示大变形复核（程序阈值）。',L:r.groups.map((g,i)=>
         fxl('组 '+(i+1),'f=0.42f_W','0.42\\times '+f2(g.flex.def),f2(g.flex.windService)+'\\ \\mathrm{mm}'))},
       {t:'3 秒许用应力',n:'短期值不按厚度分档；大面取 X6.2，边缘固定采用表 X7.1 倒棱边值，不叠加持续时间折减或 Table 1 GTF。',L:[
