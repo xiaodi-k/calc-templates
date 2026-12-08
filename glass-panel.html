@@ -648,7 +648,7 @@
     t 各片玻璃厚、ts 胶片厚、空气层 A，均可在图上直接改）、荷载受力简图（自重 Dead Load 与
     风荷载 Wind Load，地震与冲击荷载不在图中表示）。
     </span><span id="usFooter" hidden>ASTM E1300-16 附录 X6 / X7 风荷载独立应力分析；默认直接采用输入厚度，X9 两片夹层采用 PVB 30°C / 3 秒、SGP 50°C / 3 秒剪切模量。边缘固定采用倒棱边许用应力。强度 1.0W、面板风挠度 0.42W 为项目设置。非 NFL 图表校核；适用条件及需复核项详见计算书。</span>
-    <span class="ver">版本 1.20.8 · 2026-12-04</span>
+    <span class="ver">版本 1.20.9 · 2026-12-08</span>
   </footer>
 
 <script>
@@ -801,7 +801,9 @@ function calcGlass(p) {
   const L2 = L * L, L4 = Math.pow(L, 4);
 
   /* 附录系数：四边 / 四点按宽长比查表；对边为单向板，μ = 0.013、m = 0.125 */
-  const ab = pt4 ? aPt / bPt : a / b;
+  // The diagram's horizontal/vertical dimensions may be entered in either order.
+  // Coefficient tables always use short side / long side (0 < a/b <= 1).
+  const ab = pt4 ? aPt / bPt : Math.min(a, b) / Math.max(a, b);
   const mu = two ? 0.013 : (pt4 ? linterp(PT4_AR, PT4_MU, ab) : linterp(AR, MUY, ab));
   const bm = two ? 0.125 : (pt4 ? linterp(PT4_AR, PT4_BM, ab) : linterp(AR, BMY, ab));
   const useEta = !two;                 // 对边支承不做大挠度折减（2.3 系列模板）
@@ -1769,8 +1771,10 @@ function tex2html(src) {
     const S = [];
 
     /* ① 几何与附录系数 */
-    const L1 = [fxl('宽长比', '\\frac{a}{b}',
-                    '\\frac{' + a + '}{' + b + '}', f3(r.ab))];
+    const ratioA = r.pt4 ? r.aPt : Math.min(a, b);
+    const ratioB = r.pt4 ? r.bPt : Math.max(a, b);
+    const L1 = [fxl('短边/长边', '\\frac{a}{b}',
+                    '\\frac{' + ratioA + '}{' + ratioB + '}', r.ab.toFixed(5))];
     if (!sgp) {
       r.groups.forEach((g, gi) => {
         const terms = g.plies.map(q => N(q.t) + '^{3}').join('+');
@@ -1780,9 +1784,9 @@ function tex2html(src) {
       });
     }
     L1.push(fxl('弯矩', 'm=f_m\\left(\\frac{a}{b}\\right)',
-                'f_m\\left(' + f3(r.ab) + '\\right)', f4(r.bm)));
+                'f_m\\left(' + r.ab.toFixed(5) + '\\right)', f4(r.bm)));
     L1.push(fxl('挠度', '\\mu=f_{\\mu}\\left(\\frac{a}{b}\\right)',
-                'f_{\\mu}\\left(' + f3(r.ab) + '\\right)', f4(r.mu)));
+                'f_{\\mu}\\left(' + r.ab.toFixed(5) + '\\right)', r.mu.toFixed(5)));
     S.push({
       t: '面板几何与附录系数',
       n: r.two
@@ -1790,11 +1794,11 @@ function tex2html(src) {
           '不随宽长比变化，也不做大挠度折减；计算跨度 L = ' + L + ' mm。'
         : r.pt4
         ? '四点支承（' + PT4_REF + '）：计算跨度取支承点之间长边 b = ' + L + ' mm' +
-          '（板边长边 ' + f0(p.b) + ' − 2 × 孔边距 ' + f0(r.hole) + '），' +
+          '（板边长边 ' + f0(Math.max(p.a, p.b)) + ' − 2 × 孔边距 ' + f0(r.hole) + '），' +
           '宽长比 a/b = ' + f3(r.aPt) + ' / ' + f0(r.bPt) + '；' +
           'm 按表 8.1.5-1、μ 按表 8.1.5-3 插值，η 仍按表 6.1.2-2 插值。' +
           (sgp ? '等效厚度见下一步。' : '')
-        : '四边简支：弯矩系数 m、挠度系数 μ 由宽长比 a/b 在规范附录表中线性插值取得；' +
+        : '四边简支：本节 a 为短边、b 为长边，按短边/长边查 JGJ 102-2003 表 6.1.2-1（m）及表 6.1.3（μ），与图中横竖输入顺序无关。插值使用完整精度，不以显示舍入值回算；' +
           '计算跨度取短边 ' + L + ' mm' +
           (sgp ? '。等效厚度见下一步。' : '。'),
       L: L1
@@ -1960,7 +1964,7 @@ function tex2html(src) {
             'f_{\\eta}\\left(' + f3(g.flex.theta) + '\\right)', f3(g.flex.eta))
         : fxl('', '\\eta=1\\quad(\\text{对边简支，不做大挠度折减})', '', f3(g.flex.eta)));
       L5.push(fxl('', 'd=\\frac{\\mu\\,W_{ke}\\,L^{4}}{D}\\eta',
-        '\\frac{' + f4(r.mu) + '\\times ' + eFix(g.Wke, -3) + '\\times ' + A4 + '}{' +
+        '\\frac{' + r.mu.toFixed(5) + '\\times ' + eFix(g.Wke, -3) + '\\times ' + A4 + '}{' +
           g.flex.D.toFixed(0) + '}\\times ' + f3(g.flex.eta),
         f2(g.flex.def) + '\\ \\mathrm{mm}'));
     });
@@ -2230,10 +2234,10 @@ function tex2html(src) {
           f2(r.flat[maxSi].q.sigma) + ' / ' + r.flat[maxSi].q.fg + ' MPa</div></div>';
 
     document.getElementById('basic').innerHTML = [
-      ['宽长比 a/b', f2(r.ab)],
+      ['宽长比 a/b（短/长）', r.ab.toFixed(5)],
       ['计算跨度 L', f0(r.L) + ' mm'],
       ['弯矩系数 m', f4(r.bm)],
-      ['挠度系数 μ', f4(r.mu)],
+      ['挠度系数 μ', r.mu.toFixed(5)],
       ['自重 G_k', K3(r.Gk) + ' kPa'],
       ['地震 E_k', K3(r.Ek) + ' kPa'],
       ['挠度限值', f0(r.defLim) + ' mm'],
