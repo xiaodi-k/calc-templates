@@ -1,0 +1,64 @@
+'use strict';
+const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':undefined)});
+  try{
+    const page=await browser.newPage({viewport:{width:1450,height:1100}}),errors=[];
+    page.setDefaultTimeout(5000);
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(process.env.GLASS_ROOF_URL||pathToFileURL(path.resolve(__dirname,'../glass-panel.html')).href);
+    const el=s=>page.locator(s),text=s=>el(s).textContent(),angle=a=>el('#roofAngle').fill(String(a));
+    const fig=async(key,v)=>{const input=el('[data-fg="'+key+'"]').first();await input.fill(String(v));await input.press('Tab');};
+    assert(await el('#roofAngle').isHidden());
+    await el('#modeSw').click();
+    assert.equal(await el('#roofAngle').inputValue(),'90');
+    const base=await text('#verdict');
+    assert(await el('#roofOptions').isHidden());
+    await angle('');assert.match(await text('#calcError'),/夹角/);
+    await angle(91);assert.equal(await text('#strTable'),'');
+    await angle(75);assert.equal(await text('#verdict'),base);
+    await angle(74.9);
+    assert(await el('#roofOptions').isVisible());assert(await el('#ig').isHidden());
+    assert(await el('#roofSnow').isDisabled());assert.match(await text('#verdict'),/未计雪荷载/);
+    await angle(0);assert.match(await text('#verdict'),/1.1 kN/);
+    await el('#snowOn').check();assert.match(await text('#calcError'),/雪荷载/);
+    await el('#roofSnow').fill('1.20');await angle(60);
+    assert.match(await text('#basic'),/0.300 kPa/);assert.match(await text('#basic'),/0.125 kPa/);
+    assert.match(await text('#verdict'),/0.5 kN/);assert.equal(await el('#fxSteps .fxstep').count(),6);
+    assert.equal(await el('#fxSteps tbody tr').count(),12);
+    await el('#liveOn').uncheck();assert(await el('#roofLive').isDisabled());assert.equal(await el('#fxSteps tbody tr').count(),8);
+    await el('#snowOn').uncheck();assert.equal(await el('#fxSteps tbody tr').count(),4);
+    await fig('suction',.2);assert.match(await text('#calcError'),/风荷载/);
+    await fig('suction',4);assert.match(await text('#strTable'),/风吸/);
+    await fig('wk',.1);assert.match(await text('#calcError'),/风荷载/);
+    await fig('wk',1.5);await el('#liveOn').check();await el('#snowOn').check();
+    await el('#support').selectOption('two');assert.equal(await el('#spanSide').inputValue(),'a');
+    assert.match(await text('#basic'),/边缘/);
+    await el('#support').selectOption('pt4');assert.match(await text('#calcError'),/净短长比/);
+    await fig('b',1.5);assert.match(await text('#basic'),/0.15370/);
+    await el('#support').selectOption('four');await fig('b',3);
+    await el('#cfg').selectOption('G');assert.match(await text('#verdict'),/下部玻璃须/);
+    await el('#cfg').selectOption('G.G+G.G');await el('[data-fg="inter"]').first().selectOption('SGP');
+    assert.match(await text('#verdict'),/SGP/);assert.doesNotMatch(await text('#fxSteps'),/11.3 MPa/);
+    await el('[data-fg="inter"]').first().selectOption('PVB');
+    await el('#fxOpen').click();assert.equal(await el('#fxSteps details[open]').count(),6);
+    assert.doesNotMatch(await text('#fxSteps'),/\\[a-zA-Z]+|undefined|NaN|Infinity/);
+    await el('#fxClose').click();
+    const pdf=await page.pdf({format:'A4'});assert(pdf.length>30000);
+    assert.equal(await el('#fxSteps details[open]').count(),0);
+    await el('#standard').selectOption('ASTM');assert(await el('#angleRow').isHidden());
+    assert.doesNotMatch(await text('#verdict'),/采光顶|长期/);
+    await el('#standard').selectOption('JGJ');assert.match(await text('#verdict'),/长期强度/);
+    await el('#modeSw').click();assert(await el('#angleRow').isHidden());assert.equal(await text('#verdict'),base);
+    await el('#modeSw').click();assert.equal(await el('#roofAngle').inputValue(),'60');
+    await el('#fxOpen').click();
+    for(const width of [390,768,1280]){
+      await page.setViewportSize({width,height:844});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow, width '+width);
+    }
+    await angle(90);assert.equal(await text('#verdict'),base);assert.equal(await el('#spanSide').inputValue(),'b');
+    assert(await el('#ig').isVisible());assert(await el('#roofOptions').isHidden());
+    assert.deepEqual(errors,[]);
+    console.log('PASS roof UI switches, load edits, support rules, invalid data, mode restoration, print and viewport widths.');
+  } finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

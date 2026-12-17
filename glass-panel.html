@@ -362,6 +362,37 @@
       #usOptions details { display:block !important; }
       #usOptions details > summary { display:block; }
     }
+    #angleRow { margin-bottom:14px; }
+    #angleRow .row { margin-bottom:0; }
+    #angleStatus { padding:5px 9px; font-weight:600; font-size:12px; color:var(--in); background:var(--in-soft); border-radius:7px; white-space:nowrap; }
+    .roof-mode #angleStatus { color:#08695b; background:#def5ee; }
+    #roofOptions { margin-bottom:14px; padding:12px; background:#f6f9ff; border:1px solid var(--in-line); border-radius:9px; }
+    #roofOptions label { min-width:95px; cursor:pointer; }
+    #roofOptions input[type=checkbox] { width:15px; height:15px; margin:0 3px 0 0; vertical-align:middle; accent-color:var(--in); }
+    #roofOptions input:disabled { background:#f1f3f7; color:#79869a; }
+    .roof-mode .verdict { gap:14px 24px; }
+    .roof-mode .verdict .us-review { flex-basis:100%; }
+    .roof-mode .kv { grid-template-columns:repeat(auto-fit,minmax(124px,1fr)); }
+    .roof-mode .kv .v { font-size:14px; }
+    .roof-mode .roof-table { max-width:100%; overflow:auto; }
+    .roof-mode .roof-table td { white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .roof-mode .roof-table td,.roof-mode .roof-table th { padding:7px 6px; }
+    .roof-mode .roof-table th { font-size:12px; }
+    .roof-mode .roof-table .exp { text-align:left; }
+    .roof-mode .fxbody { min-width:0; }
+    @media print {
+      .roof-mode .outputs > .card:last-child { break-inside:auto; }
+      .roof-mode .fxl { break-inside:avoid; }
+      .roof-mode .fxnote, .roof-mode summary { break-after:avoid; }
+      .roof-mode .roof-table thead { display:table-header-group; }
+      .roof-mode #angleRow { grid-column:1/-1; }
+      .roof-mode #roofOptions { grid-row:2/4; grid-column:1; }
+      .roof-mode #loadFig { grid-row:2/4; grid-column:2; }
+      .roof-mode input::-webkit-inner-spin-button { display:none; }
+      .roof-mode .roof-table { overflow:visible; }
+      .roof-mode .roof-table :is(th,td) { font-size:9pt; padding:3px; }
+      .roof-mode .roof-table tr { break-inside:avoid; }
+    }
   </style>
   <style>
     /* ===== 本页新增：图示（平面图 / 断面图 / 受力简图） ===== */
@@ -433,7 +464,7 @@
           <span class="ios-lbl on" id="lblBasic">基础</span>
           <button type="button" class="ios-sw" id="modeSw"
                   role="switch" aria-checked="false"
-                  title="基础：5 种常用构造、PVB 夹胶、四边简支　／　高级：9 种构造、可选 SGP、对边支承与四点支承（点支承）"></button>
+                  title="基础：5 种常用构造、PVB 夹胶、四边简支　／　高级：10 种构造、国标采光顶、可选 SGP、对边支承与四点支承（点支承）"></button>
           <span class="ios-lbl" id="lblAdv">高级</span>
         </div>
       </div>
@@ -517,6 +548,27 @@
       <div class="card">
         <h2>荷载</h2>
         <div class="body">
+          <div id="angleRow" hidden>
+            <div class="row">
+              <label for="roofAngle">与水平面夹角 α</label>
+              <input id="roofAngle" type="number" value="90" min="0" max="90" step="any" aria-describedby="angleHelp">
+              <span>°</span><span id="angleStatus" aria-live="polite">立面玻璃</span>
+            </div>
+            <p class="hint" id="angleHelp">90° 为竖直立面，0° 为水平。小于 75° 自动按采光顶计算。</p>
+          </div>
+          <div id="roofOptions" hidden>
+            <div class="row">
+              <label><input type="checkbox" id="liveOn" checked> 活荷载 L<sub>k</sub></label>
+              <input aria-label="屋面均布活荷载" id="roofLive" type="number" min="0.5" step="0.05" value="0.50">
+              <span class="unit">kPa</span>
+            </div>
+            <div class="row">
+              <label><input type="checkbox" id="snowOn"> 雪荷载 S<sub>k</sub></label>
+              <input aria-label="屋面雪荷载" id="roofSnow" type="number" min="0" step="0.05" placeholder="勾选后输入" disabled>
+              <span class="unit">kPa</span>
+            </div>
+            <p class="hint">按水平投影面积输入标准值。雪荷载填已计入屋面积雪分布系数的值。不上人屋面活荷载与雪荷载分别组合，取不利结果。</p>
+          </div>
           <div class="row">
             <label for="ig">抗震设防烈度</label>
             <select id="ig">
@@ -624,7 +676,7 @@
         <h2 class="fxhead">计算公式（分步展开）<span class="spacer"></span></h2>
         <div class="body">
           <p class="fxnote" style="margin:-2px 0 10px">
-            每步先给通式，再给代入式与结果。面荷载在公式内一律 N/mm²
+            每步先给通式，再给代入式与结果。除注明 kPa 的荷载外，板公式采用 N/mm²
             （1 kPa = 10⁻³ N/mm²），长度 mm，应力 MPa。
           </p>
           <div class="fx-tools">
@@ -638,6 +690,7 @@
   </main>
 
   <footer>
+    <span id="roofFooter" hidden>不上人采光顶均布面外验算 · GB 55001-2021、GB 50009-2012、JGJ 255-2012、JGJ 113-2015、JG/T 231-2018。局部集中荷载、地震、温度、积水、破损和连接另验。</span>
     <span id="cnFooter">    统一为「分组 → 组内」两级分配模型：<code>.</code> 为夹胶（同组），<code>+</code> 为中空腔（分组）。
     弯矩系数 m、挠度系数 μ 按宽长比 a/b 插值，折减系数 η 按 θ = w·L⁴/(E·t⁴) 插值，均取规范附录表线性插值。
     四边简支取中部强度、对边简支和四点支承取边缘强度；PVB 层不计剪切传递（不计入等效厚度），
@@ -648,7 +701,7 @@
     t 各片玻璃厚、ts 胶片厚、空气层 A，均可在图上直接改）、荷载受力简图（自重 Dead Load 与
     风荷载 Wind Load，地震与冲击荷载不在图中表示）。
     </span><span id="usFooter" hidden>ASTM E1300-16 附录 X6 / X7 风荷载独立应力分析；默认直接采用输入厚度，X9 两片夹层采用 PVB 30°C / 3 秒、SGP 50°C / 3 秒剪切模量。边缘固定采用倒棱边许用应力。强度 1.0W、面板风挠度 0.42W 为项目设置。非 NFL 图表校核；适用条件及需复核项详见计算书。</span>
-    <span class="ver">版本 1.20.9 · 2026-12-08</span>
+    <span class="ver">版本 1.21.10 · 2026-12-17</span>
   </footer>
 
 <script>
@@ -777,12 +830,137 @@ function buildGroups(struct, ts, types) {
   }));
 }
 
+/* 采光顶 · 不上人屋面的均布面外作用。荷载在组合阶段用 kPa，板计算用 N/mm²。 */
+const isRoofAngle=angle=>Number.isFinite(angle)&&angle>=0&&angle<75;
+const ROOF_FG = { // JGJ 113-2015 表 4.1.10，依次为中部、边缘
+  AN:[[9,7,6],[7,6,5]], HS:[[28,24,20],[22,19,16]], FT:[[42,36,30],[34,29,24]]
+};
+function roofStrength(t,type,edge) {
+  const i=t>=4&&t<=12?0:t>=15&&t<=19?1:t>=20?2:-1;
+  if(i<0||!Number.isFinite(t)||!Object.prototype.hasOwnProperty.call(ROOF_FG,type))
+    throw Error('长期强度表仅覆盖 AN、HS、FT 的 4～12、15～19 和 ≥20 mm 玻璃，请核对单片厚度。');
+  return ROOF_FG[type][edge?1:0][i];
+}
+function roofPlate(p) {
+  const pt=p.support==='pt4',two=p.support==='two';
+  if(!pt&&!two&&p.support!=='four') throw Error('请选择有效的支承方式。');
+  const a=Math.min(p.a,p.b), b=Math.max(p.a,p.b);
+  if(pt&&(!Number.isFinite(p.hole)||p.hole<70||2*p.hole>=a))
+    throw Error('四点支承的孔边距应至少为 70 mm，且须小于玻璃短边的一半。');
+  if(two&&p.span!==a) throw Error('采光顶对边简支应支承两条长边，请改为短边跨度。');
+  const x=pt?a-2*p.hole:a, y=pt?b-2*p.hole:b, ab=x/y, L=pt?y:x;
+  if(pt&&ab<.5) throw Error('四点支承净短长比 '+ab.toFixed(3)+' 小于表 C.2.2 下限 0.50，需专项分析。');
+  const strip=two||ab<.5;
+  const grid=[.50,.55,.60,.65,.70,.75,.80,.85,.90,.95,1];
+  const coeff=(m2,m3)=>linterp([.2,.3],[linterp(grid,m2,ab),linterp(grid,m3,ab)],p.nu);
+  // 表 C.2.2 全区间 m0y ≥ m0x、mx、my，配合较低的长期边缘值控制。
+  const bm=strip?1/8:pt
+    ?coeff([.1304,.1318,.1336,.1356,.1377,.1399,.1424,.1450,.1477,.1506,.1537],
+           [.1301,.1314,.1330,.1347,.1365,.1385,.1407,.1429,.1453,.1479,.1505])
+    :coeff([.09998,.09340,.08684,.08042,.07422,.06834,.06278,.05756,.05276,.04828,.04416],
+           [.10172,.09550,.08926,.08313,.07718,.07165,.06612,.06104,.05634,.05192,.04784]);
+  const mu=strip?5/384:pt?linterp(PT4_AR,PT4_MU,ab)
+    :linterp(grid,[.01013,.00940,.00867,.00796,.00727,.00663,.00603,.00547,.00496,.00449,.00406],ab);
+  return {pt,two,strip,edge:two||pt,x,y,L,ab,bm,mu,defLim:Math.min(L/80,20),deadLim:Math.min(y/120,20)};
+}
+function roofCombos(p,c,G) {
+  // Q 为水平投影上的竖向荷载。面积比、法向分量各乘一次 cos α。
+  const live=p.live*c*c,snow=p.snow*c*c,W=p.wk,U=p.suction;
+  const cases=[];
+  function add(name,expr,g,v,service,vs) {
+    cases.push({name,expr,g,v,service,vs,qd:g*G+v,qk:service?G+vs:null});
+  }
+  add('自重','1.35G',1.35,0,'G',0);
+  add('风压','1.3G + 1.5W⁺',1.3,1.5*W,'G + W⁺',W);
+  add('风吸','G − 1.5W⁻',1,-1.5*U,'G − W⁻',-U);
+  add('自重主导','1.35G + 0.9W⁺',1.35,.9*W);
+  for(const [label,Q,q] of [['活荷载','L',live],['雪荷载','S',snow]]) {
+    if(!q) continue;
+    add(label,'1.3G + 1.5'+Q,1.3,1.5*q,'G + '+Q,q);
+    add('风压主导 · '+Q,'1.3G + 1.5W⁺ + 1.05'+Q,1.3,1.5*W+1.05*q,'G + W⁺ + 0.7'+Q,W+.7*q);
+    add(label+'主导','1.3G + 1.5'+Q+' + 0.9W⁺',1.3,1.5*q+.9*W,'G + '+Q+' + 0.6W⁺',q+.6*W);
+    add('自重主导 · '+Q,'1.35G + 0.9W⁺ + 1.05'+Q,1.35,.9*W+1.05*q);
+  }
+  return {cases,live,snow};
+}
+function calcRoof(p) {
+  if(![p.a,p.b,p.E,p.gammaG].every(x=>Number.isFinite(x)&&x>0)||!(p.nu>=.2&&p.nu<=.3))
+    throw Error('尺寸、弹性模量及重力密度须为正数，泊松比须在 0.20～0.30 内。');
+  if(!Number.isFinite(p.wk)||!Number.isFinite(p.suction)||p.wk<.5||p.suction<1)
+    throw Error('请输入风荷载标准值的绝对值，正压至少 0.5 kPa，负压至少 1.0 kPa。');
+  if(![p.live,p.snow].every(x=>Number.isFinite(x)&&x>=0)||p.live>0&&p.live<.5)
+    throw Error('请核对已勾选的荷载。不上人屋面均布活荷载至少 0.50 kPa，雪荷载须为正数。');
+  if(!p.groups.length||p.groups.some(g=>!g.plies.length)) throw Error('请先配置玻璃。');
+  const plate=roofPlate(p), {pt,strip,edge,mu,bm,L,deadLim,defLim}=plate;
+  const c=Math.cos(p.angle*Math.PI/180),ig=p.groups.length>1;
+  const all=p.groups.flatMap(g=>g.plies),ts=all.map(q=>q.t);
+  const total=ts.reduce((s,t)=>s+t,0),Gk=p.gammaG*total/1000,G=Gk*c;
+  const {cases,live,snow}=roofCombos(p,c,G);
+  const warnings=[];
+  if(p.groups[p.groups.length-1].plies.length<2) warnings.push('下部玻璃须为夹层玻璃，请调整构造。');
+  if(p.groups.some(g=>g.plies.length>1)&&!(p.tv>=.76)) warnings.push('夹层胶片厚度不足 0.76 mm。');
+  if(p.groups.some(g=>g.plies.some(q=>q.t<(pt?6:g.plies.length>1?5:6)))) warnings.push('单片厚度不足，请按 JGJ 255 第 6 章复核。');
+  if(pt) warnings.push('按四角点支承计算，孔边局部应力与接头另验。沉头连接件所连单片厚度须复核 8 mm 要求。');
+  if(pt&&L>1500) warnings.push('支承点间距超过 1.5 m，需复核布点。');
+  if(Math.max(...ts)-Math.min(...ts)>3) warnings.push('单片厚度相差超过 3 mm，请复核。');
+  if(p.a*p.b>2500000||Math.max(p.a,p.b)>2000) warnings.push('板块超过 JG/T 231 建议面积 2.5 m² 或长边 2 m。');
+  if(Math.tan(p.angle*Math.PI/180)<.03) warnings.push('坡度小于 3%，需复核排水与积水。');
+  if(!p.live) warnings.push('本次未计均布活荷载。');
+  if(!p.snow) warnings.push('本次未计雪荷载，请按项目所在地确认。');
+  if(p.interlayer==='SGP'&&all.length>p.groups.length) warnings.push('SGP 按无剪切耦合估算，需按长期材料参数复核。');
+  if(strip&&!plate.two) warnings.push('短长比小于 0.50，四边简支按单向简支条带估算，未作表外插值。');
+  const cube=t=>t**3,te=(ig ? .95 : 1)*Math.cbrt(ts.reduce((s,t)=>s+cube(t),0));
+  const eta=theta=>strip?1:linterp([5,10,20,40,60,80,100,120,150,200,250,300,350,400],
+    [1,.95,.90,.82,.71,.68,.62,.57,.50,.44,.40,.38,.36,.35],theta);
+  const worst=rows=>rows.reduce((a,b)=>a.ratio>=b.ratio?a:b);
+  function flex(label,t,dead,share) {
+    const D=p.E*cube(t)/(12*(strip?1:1-p.nu**2));
+    function check(k,limit) {
+      const signed=dead+share*k.vs, q=Math.abs(signed)/1000;
+      const theta=q*L**4/(p.E*t**4),factor=eta(theta);
+      const d=mu*q*L**4*factor/D;
+      return {label,t,D,k,signed,theta,factor,d,limit,ratio:d/limit};
+    }
+    return {label,t,dead,share,gravity:check(cases[0],deadLim),
+      combined:worst(cases.filter(k=>k.service).map(k=>check(k,defLim)))};
+  }
+  const groups=p.groups.map((group,i)=>{
+    const t=Math.cbrt(group.plies.reduce((s,q)=>s+cube(q.t),0));
+    const share=(ig&&i===0?1.1:1)*cube(t/te);
+    const dead=group.plies.reduce((s,q)=>s+p.gammaG*q.t/1000*c,0);
+    const plies=group.plies.map(({type,t:th},j)=>{
+      const fg=roofStrength(th,type,edge),weight=th*p.gammaG/1000*c,part=share*cube(th/t);
+      function check(k) {
+        const signed=k.g*weight+k.v*part,q=Math.abs(signed)/1000;
+        const theta=q*L**4/(p.E*th**4),factor=eta(theta);
+        const stress=6*bm*q*L**2/th**2*factor;
+        return {label:(i+1)+'-'+(j+1),type,t:th,fg,weight,part,k,signed,theta,factor,stress,ratio:stress/fg};
+      }
+      return {...check(cases[0]),control:worst(cases.map(check))};
+    });
+    return {te:t,share,dead,plies};
+  });
+  // 整体等效板以及各组独立弯曲的包络；额外的分组复核不重复使用整体厚度折减。
+  const panels=[flex(ig?'中空整体':'第 1 组',te,G,1)];
+  if(ig) groups.forEach((g,i)=>panels.push(flex('第 '+(i+1)+' 组',g.te,g.dead,g.share)));
+  const strengths=groups.flatMap(g=>g.plies);
+  const strength=worst(strengths.map(q=>q.control)),gravity=worst(panels.map(f=>f.gravity)),
+    combined=worst(panels.map(f=>f.combined));
+  if(![strength.ratio,gravity.ratio,combined.ratio].every(Number.isFinite)) throw Error('数值超出计算范围。');
+  return {...plate,roof:true,c,Gk,G,total,te,live,snow,groups,panels,cases,strengths,strength,gravity,combined,warnings,
+    pointLoad:p.angle<30?1.1:.5};
+}
+
 /* p: { a, b, groups, wk(kPa), alpha, E(MPa), nu, gammaG(kN/m3),
         gG, gw, gE, psE, psw, defDiv,
         support('four'|'two'|'pt4'), span(mm), hole(mm), interlayer('PVB'|'SGP'), tv(mm) }
    内部单位：mm / N / MPa，面荷载 N/mm² */
 function calcGlass(p) {
   if (p.standard === 'ASTM') return calcGlassASTM(p);
+  if (p.angle !== undefined) {
+    if (!Number.isFinite(p.angle)||p.angle<0||p.angle>90) throw Error('请输入 0° 至 90° 的水平夹角。');
+    if (isRoofAngle(p.angle)) return calcRoof(p);
+  }
   const a = p.a, b = p.b, E = p.E, nu = p.nu;
   const gN = p.gammaG * 1e-6;          // kN/m³ → N/mm³
   const wk = p.wk / 1000;              // kPa  → N/mm²
@@ -1219,7 +1397,7 @@ function tex2html(src) {
   /* 各片玻璃的当前状态，切换配置时尽量沿用 */
   let plyState = [];
   /* 面板尺寸与胶片厚：现在直接在图上改，值存在这里 */
-  const GS = { a: 1500, b: 3000, ts: 2.28, wk: 1.5, inter: 'PVB' };
+  const GS = { a: 1500, b: 3000, ts: 2.28, wk: 1.5, suction: 1.5, inter: 'PVB' };
 
   function ensureState(n) {
     while (plyState.length < n) plyState.push({ t: 8, type: 'HS', raw: '8' });
@@ -1269,7 +1447,7 @@ function tex2html(src) {
 
   /* ===== 图示：平面图 / 断面图 / 受力简图 ===== */
   /* 图上输入框的原始文本（保留用户敲的样子，如 1.50 不变成 1.5） */
-  const GSRAW = { a: '1.500', b: '3.000', ts: '2.28', wk: '1.50' };
+  const GSRAW = { a: '1.500', b: '3.000', ts: '2.28', wk: '1.50', suction: '1.50' };
   const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
   const esc2 = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -1534,8 +1712,92 @@ function tex2html(src) {
     return o;
   }
 
+  const byId=id=>document.getElementById(id);
+  const cnAdvanced=()=>mode==='adv'&&!isASTM();
+  const roofMode=()=>cnAdvanced()&&isRoofAngle(num('roofAngle'));
+  let previousSpanSide=null;
+  function syncRoofSpan() {
+    if (roofMode()&&previousSpanSide===null) {
+      previousSpanSide=el.spanSide.value;
+      el.spanSide.value='a';
+    } else if (!roofMode()&&previousSpanSide!==null) {
+      el.spanSide.value=previousSpanSide;
+      previousSpanSide=null;
+      if (!(Number(GSRAW.wk)>0&&Number.isFinite(Number(GSRAW.wk)))) GSRAW.wk=String(GS.wk);
+    }
+    el.spanSide.querySelector('[value="b"]').disabled=roofMode();
+  }
+  function syncRoof() {
+    const active=roofMode(),angle=num('roofAngle'),us=isASTM();
+    document.body.classList.toggle('roof-mode',active);
+    byId('angleRow').hidden=!cnAdvanced();
+    byId('angleStatus').textContent=active?'采光顶':angle>=75&&angle<=90?'立面玻璃':'角度无效';
+    byId('angleHelp').textContent=angle>=75&&angle<90
+      ?'≥ 75° 沿用竖直立面模型。倾斜立面的面外自重需另行复核。'
+      :'90° 为竖直立面，0° 为水平。小于 75° 自动按采光顶计算。';
+    byId('roofOptions').hidden=!active;
+    byId('roofLive').disabled=!byId('liveOn').checked;
+    byId('roofSnow').disabled=!byId('snowOn').checked;
+    byId('roofSnow').placeholder=byId('snowOn').checked?'请输入项目值':'勾选后输入';
+    el.standard.querySelector('[value="JGJ"]').textContent=active?'国标 · 采光顶 JGJ 255 / 113':'国标 · JGJ 102-2003';
+    el.cfg.closest('.card').querySelector('h2').textContent=active?'采光顶玻璃形式':'幕墙玻璃形式';
+    el.ig.closest('.row').hidden=active||us;
+    ['defdiv','gw','gG','gE','psE','psw'].forEach(id=>{
+      el[id].parentElement.parentElement.hidden=active||(us&&id!=='gw'&&id!=='defdiv');
+    });
+    byId('cnFooter').hidden=active||us;
+    byId('roofFooter').hidden=!active;
+    byId('flexTable').previousElementSibling.textContent=active?'挠度校核 · 均布标准组合':'挠度校核（按组）';
+    byId('strTable').previousElementSibling.textContent=active?'长期强度校核 · 按片':'强度校核（按片）';
+    byId('verdict').previousElementSibling.textContent=active?'采光顶 · 均布荷载验算':'结论';
+    el.matBox.querySelector('summary').textContent=active?'玻璃材料参数':'材料与系数';
+    if(!active) return;
+    const cfg=getCurrentConfig();
+    el.cfgHint.textContent=cfg.note.replace('PVB',GS.inter)+'（共 '+totalPlies(cfg.struct)+' 片 / '+cfg.struct.length+' 组）。下部须采用夹层玻璃。';
+    el.sectionHint.textContent='从左至右为屋面上侧 → 室内下侧。各组总厚度含胶片。长期计算中 PVB、SGP 均不计剪切耦合。';
+    el.spanHint.textContent=el.support.value==='pt4'
+      ?'按四角支承点净长边计算，净短长比须 ≥ 0.50。按表 C.2.2 自由边弯矩及长期边缘强度验算。'
+      :el.support.value==='two'?'支承两条长边，以短边为跨度，按单向简支条带及长期边缘强度验算。'
+      :'四边简支取实际板面短边为跨度，按长期中部强度验算。';
+    el.loadCap.textContent='图中输入风压和风吸标准值的绝对值。蓝色为风压，橙色为风吸，两者分别计算。上、下端支座符号仅作示意，面板按上方支承方式验算。';
+  }
+
+  function drawRoofLoad(r) {
+    const a=num('roofAngle'),rad=a*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+    const x0=170-85*c,y0=132+85*s,pt=(l,n)=>[x0+l*c-n*s,y0-l*s-n*c];
+    const blue='#1681ce',orange='#c56c26',ink='#233955',red='#c54343';
+    let svg='<svg viewBox="0 0 340 300" role="group" aria-label="采光顶荷载与风压输入"><defs>';
+    [blue,orange,ink].forEach((color,i)=>{
+      svg+='<marker id="roofMk'+i+'" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="'+color+'"/></marker>';
+    });
+    svg+='</defs>';
+    const line=(u,v,col,extra='')=>'<path d="M'+u+'L'+v+'" stroke="'+col+'" stroke-width="1.5" '+extra+'/>';
+    const txt=(x,y,body,col,size=11)=>'<text x="'+x+'" y="'+y+'" font-weight="600" font-size="'+size+'" fill="'+col+'">'+body+'</text>';
+    svg+=line(pt(0,0),[x0+63,y0],'#a2b2c7','stroke-dasharray="4 4"');
+    if(a>0) svg+='<path d="M'+(x0+17)+','+y0+' A17,17 0 0,0 '+pt(17,0)+'" stroke="#7b96b7" fill="none"/>';
+    svg+='<polygon points="'+[pt(0,6),pt(170,6),pt(170,-6),pt(0,-6)].join(' ')+'" fill="#d7eef8" stroke="#477b95" stroke-width="1.4"/>';
+    [el.supBot.value,el.supTop.value].forEach((type,i)=>{
+      const l=i*170;
+      svg+='<polygon points="'+[pt(l,-6),pt(l-7,-18),pt(l+7,-18)].join(' ')+'" fill="'+red+'"/>';
+      if(type==='roller') svg+=line(pt(l-8,-21),pt(l+8,-21),red);
+    });
+    for(const l of [18,48,122,152]){
+      svg+=line(pt(l,36),pt(l,8),blue,'marker-end="url(#roofMk0)"');
+      svg+=line(pt(l,-37),pt(l,-11),orange,'marker-end="url(#roofMk1)"');
+    }
+    const mid=pt(85-8*s,8);
+    svg+=line([mid[0],mid[1]-32],mid,ink,'marker-end="url(#roofMk2)"');
+    svg+=txt(12,19,'α = '+a+'°',ink,12)+txt(12,37,'自重 '+(r?f3(r.Gk):'—')+' kPa',ink);
+    svg+=txt(254,217,'法向自重',ink)+txt(254,233,(r?f3(r.G):'—')+' kPa',ink);
+    svg+='<path d="M10 248H330" stroke="#dbe5ee"/>';
+    svg+=txt(5,277,'风压',blue,12)+foBox(36,257,116,32,foInp('wk',GSRAW.wk,65)+'<i>kPa</i>');
+    svg+=txt(178,277,'风吸',orange,12)+foBox(209,257,116,32,foInp('suction',GSRAW.suction,65)+'<i>kPa</i>');
+    return svg+'</svg>';
+  }
+
   /* ---------- 受力简图：自重 + 风荷载 ---------- */
   function drawLoad(r) {
+    if (roofMode()) return drawRoofLoad(r);
     const W = 340, Hh = 266;
     /* 受力图专注荷载方向，面板尺寸统一在尺寸图中设置。 */
     const pw = 20, ph = 160;
@@ -1622,6 +1884,7 @@ function tex2html(src) {
 
   /* 联动显示：胶片厚度只对 SGP 起作用（PVB 时置灰）、支承边（仅对边），并给出取值口径提示 */
   function syncOptions() {
+    syncRoofSpan();
     syncStandard();
     const two = el.support.value === 'two';
     const pt4 = el.support.value === 'pt4';
@@ -1679,6 +1942,7 @@ function tex2html(src) {
       '上、下端支座可分别选 Roller（滑动，三角形左侧加横线）或 PIN（固定）；' +
       '风荷载 Wk 直接在图中修改；面板尺寸在上方尺寸图设置。地震作用与冲击荷载不在本图中表示。';
     syncASTMHints();
+    syncRoof();
   }
 
   function readInputs() {
@@ -1701,7 +1965,11 @@ function tex2html(src) {
       thicknessBasis: el.thicknessBasis.value,
       a: A, b: B,
       groups: buildGroups(struct, ts, types),
-      wk: GS.wk,
+      angle: cnAdvanced() ? num('roofAngle') : 90,
+      live: byId('liveOn').checked ? (num('roofLive') || NaN) : 0,
+      snow: byId('snowOn').checked ? (num('roofSnow') || NaN) : 0,
+      suction: Number(GSRAW.suction),
+      wk: roofMode() ? Number(GSRAW.wk) : GS.wk,
       alpha: parseFloat(el.ig.value),
       E: num('E'), nu: num('nu'), gammaG: num('gg'), defDiv: num('defdiv'),
       gG: num('gG'), gw: num('gw'), gE: num('gE'), psE: num('psE'), psw: num('psw'),
@@ -1711,7 +1979,7 @@ function tex2html(src) {
   }
 
   function valid(p) {
-    if (p.standard === 'ASTM') return true; // ASTM core provides specific validation messages.
+    if (p.standard === 'ASTM'||!Number.isFinite(p.angle)||p.angle<75||p.angle>90) return true; // Specific errors in calcGlass.
     const ts = p.groups.flatMap(g => g.plies.map(q => q.t));
     const positive = [p.a, p.b, p.wk, p.E, p.nu, p.gammaG, p.defDiv,
                       p.gG, p.gw, p.gE].concat(ts);
@@ -2061,6 +2329,10 @@ function tex2html(src) {
     el.planFig.innerHTML = drawPlan();
     el.sectionFig.innerHTML = drawSection(r);
     el.loadFig.innerHTML = drawLoad(r);
+    if (roofMode()) {
+      el.loadFig.querySelector('[data-fg="wk"]').setAttribute('aria-label','风压标准值');
+      el.loadFig.querySelector('[data-fg="suction"]').setAttribute('aria-label','风吸标准值绝对值');
+    }
 
     if (key) {
       const n = document.querySelector('[data-fg="' + key + '"]');
@@ -2185,6 +2457,96 @@ function tex2html(src) {
     ]);
   }
 
+  function renderRoof(p,r) {
+    const table=(head,rows)=>'<div class="roof-table" tabindex="0"><table><thead><tr>'+
+      head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+    const title=(name,x,what)=>'<div class="item"><div class="k">'+name+'</div><div class="v '+(x.ratio>1?'ng':'ok')+'">'+
+      (x.ratio*100).toFixed(1)+'%</div><div class="sub">'+x.label+' · '+what+'</div></div>';
+    const {strength,gravity,combined}=r;
+    byId('verdict').innerHTML=title('长期强度',strength,strength.k.name)+title('组合挠度',combined,combined.k.name)+
+      title('自重挠度',gravity,'自重')+
+      '<div class="us-review"><b>待专项验算</b>　板中心直径 150 mm 范围内的 '+r.pointLoad.toFixed(1)+
+      ' kN 法向集中活荷载仅作用于上片，未计入均布组合。以下结果仅覆盖面外非地震均布作用。'+
+      (r.warnings.length?'<ul>'+r.warnings.map(w=>'<li>'+w+'</li>').join('')+'</ul>':'')+'</div>';
+    const kpa=x=>f3(x)+' kPa';
+    const loadText=x=>x>0?kpa(x):'未计入';
+    byId('basic').innerHTML=[
+      ['采光顶 · 水平夹角',p.angle+'°'],['面板尺寸 / mm',p.a+' × '+p.b],['计算跨度',r.L+' mm'],['短边 / 长边',r.ab.toFixed(5)],
+      ['玻璃自重',kpa(r.Gk)],['法向自重 G',kpa(r.G)],['法向活荷载 L',loadText(r.live)],['法向雪荷载 S',loadText(r.snow)],
+      ['风压 / 风吸 · kPa',f2(p.wk)+' / −'+f2(p.suction)],['弯矩系数 m',r.bm.toFixed(5)],['挠度系数 μ',r.mu.toFixed(5)],
+      ['长期强度取值',r.edge?'边缘':'中部']
+    ].map(([k,v])=>'<div><div class="k">'+k+'</div><div class="v">'+v+'</div></div>').join('');
+    byId('flexTable').innerHTML=table(['对象','工况','有效厚度<br>mm','法向荷载<br>kPa','挠度<br>mm','限值<br>mm','利用率'],
+      r.panels.flatMap(f=>[f.gravity,f.combined].map(x=>'<tr'+(x===gravity||x===combined?' class="ctrl"':'')+'><td>'+x.label+
+        '</td><td>'+(x===f.gravity?'自重':x.k.name)+'</td><td>'+f2(f.t)+'</td><td>'+f3(x.signed)+'</td><td>'+
+        f3(x.d)+'</td><td>'+f2(x.limit)+'</td>'+ratioCell(x.ratio)+'</tr>')))+
+      '<p class="hint">组合限值取 min(L/80, 20 mm)。另按项目模板复核自重挠度，限值取 min(长边/120, 20 mm)。中空整体和各组分别验算。</p>';
+    byId('strTable').innerHTML=table(['组-片','玻璃','控制组合','设计荷载<br>kPa','自重应力<br>MPa','组合应力<br>MPa','长期强度<br>MPa','利用率'],
+      r.strengths.map(g=>{
+        const x=g.control;
+        return '<tr'+(x===strength?' class="ctrl"':'')+'><td>'+x.label+'</td><td>'+x.t+' '+x.type+'</td><td>'+x.k.name+
+          '</td><td>'+f3(x.signed)+'</td><td>'+f2(g.stress)+'</td><td>'+f2(x.stress)+'</td><td>'+x.fg+'</td>'+ratioCell(x.ratio)+'</tr>';
+      }))+'<p class="hint">各片按 JGJ 113-2015 表 4.1.10 查长期强度。自重应力按 1.35G 列示，组合应力取全部基本组合的最大绝对响应。</p>';
+    const steps=[];
+    const step=(t,n,L)=>steps.push({t,n,L});
+    const lines=[fxl('玻璃自重','G_k=\\gamma_g\\Sigma t_i/1000',p.gammaG+'\\times '+r.total+'/1000',f4(r.Gk)+'\\,\\mathrm{kPa}'),
+      fxl('法向自重','G=G_k\\cos\\alpha',f4(r.Gk)+'\\times '+f4(r.c),f4(r.G)+'\\,\\mathrm{kPa}')];
+    for(const [key,label,val,proj] of [['L','活荷载',p.live,r.live],['S','雪荷载',p.snow,r.snow]]){
+      if(val>0) lines.push(fxl(label,key+'='+key+'_k\\cos^2\\alpha',val+'\\times '+f4(r.c)+'^2',f4(proj)+'\\,\\mathrm{kPa}'));
+    }
+    step('板面法向荷载','以下荷载及组合用 kPa 表示，进入板公式时除以 1000。自重按实际板面积，活、雪按水平投影面积，面积换算及方向分解各乘一次 cos α。向室内为正。',lines);
+    step('基本组合与标准组合','GB 55001-2021、GB 50009-2012、JGJ 255-2012 第 5.4 节。重要性系数取 1.0。L、S 不叠加，各自与风组合。风吸不计有利的活、雪荷载。表中为分配前的整板荷载，按片及按组另取控制组合。',[
+      table(['工况','基本组合','设计值<br>kPa','标准组合','标准值<br>kPa'],r.cases.map(k=>'<tr><td>'+k.name+'</td><td class="exp">'+k.expr+
+        '</td><td>'+f3(k.qd)+'</td><td class="exp">'+(k.service||'—')+'</td><td>'+(k.service?f3(k.qk):'—')+'</td></tr>'))]);
+    const thick=r.groups.map((g,i)=>fxl('第 '+(i+1)+' 组','t_{e,i}=\\sqrt[3]{\\Sigma t_j^3}',
+      '\\sqrt[3]{'+g.plies.map(x=>x.t+'^3').join('+')+'}',f3(g.te)+'\\,\\mathrm{mm}'));
+    if(r.groups.length>1) thick.push(fxl('整体','t_e=0.95\\sqrt[3]{\\Sigma t_{e,i}^3}',
+      '0.95\\sqrt[3]{'+r.groups.map(g=>f3(g.te)+'^3').join('+')+'}',f3(r.te)+'\\,\\mathrm{mm}'));
+    r.groups.forEach((g,i)=>{
+      const factor=r.groups.length>1&&i===0?1.1:1;
+      thick.push(fxl('组 '+(i+1)+' 分配','\\lambda_i=c_i(t_{e,i}/t_e)^3',
+        factor+'\\times ('+f3(g.te)+'/'+f3(r.te)+')^3',f4(g.share)));
+    });
+    step('夹层与中空等效厚度','按 JGJ 255 第 6.1.7、6.1.8 条。不计夹层剪切传递。中空直接受荷组 c = 1.1，其余取 1。自重按各片实厚计算，外加荷载按刚度分配。',thick);
+    const coeff=r.strip?'单向简支条带，m = 1/8，μ = 5/384，η = 1。'
+      :'JGJ 255 '+(r.pt?'表 C.2.2 自由边 m₀y':'表 C.1.3-1 跨中 m')+'，按短长比和 ν = '+p.nu+' 插值。θ 按设计值或标准值分别计算，η 查表 6.1.5。';
+    step('板系数与计算跨度',coeff,[
+      fxl('短长比','a/b',r.x+'/'+r.y,r.ab.toFixed(5)),
+      fxl('板系数','m,\\mu','m('+r.ab.toFixed(5)+'),\\mu('+r.ab.toFixed(5)+')',r.bm.toFixed(5)+',\\ '+r.mu.toFixed(5)),
+      fxl('跨度','L',r.pt?'b':'a',r.L+'\\,\\mathrm{mm}')]);
+    const strain=[];
+    function thetaLine(x){
+      return fxl('折减','\\theta=\\frac{|q|L^4}{Et^4}',
+        '\\frac{'+f4(Math.abs(x.signed))+'\\times 10^{-3}\\times '+r.L+'^4}{'+p.E+'\\times '+f3(x.t)+'^4}',
+        f3(x.theta)+',\\ \\eta='+f4(x.factor));
+    }
+    r.strengths.forEach(({control:x})=>{
+      strain.push('<p class="fxnote"><b>'+x.label+'　'+x.k.expr+'</b>　'+x.type+' '+x.t+' mm</p>',
+        fxl('单片荷载','q_j=\\gamma_G G_j+\\lambda_j q_{var}',
+          x.k.g+'\\times '+f4(x.weight)+'+'+f4(x.part)+'\\times ('+f4(x.k.v)+')',f4(x.signed)+'\\,\\mathrm{kPa}'),
+        thetaLine(x),
+        fxl('弯曲应力','\\sigma=\\frac{6m|q_j|L^2}{t_j^2}\\eta',
+          '\\frac{6\\times '+r.bm.toFixed(5)+'\\times '+f4(Math.abs(x.signed))+'\\times 10^{-3}\\times '+r.L+'^2}{'+x.t+'^2}\\times '+f4(x.factor),
+          f3(x.stress)+'\\,\\mathrm{MPa}'),
+        fxl('利用率','\\sigma/f_{g,L}',f3(x.stress)+'/'+x.fg,f3(x.ratio),x.ratio>1?'ng':'ok'));
+    });
+    step('逐片长期强度 · 控制组合','各片外载系数 λⱼ = λᵢ(tⱼ/tₑ,ᵢ)³。设计组合按片独立取包络，按 JGJ 113 第 8.2.7 条采用长期强度。',strain);
+    const flex=[];
+    for(const [key,x] of [['自重',gravity],['组合',combined]]){
+      const f=r.panels.find(panel=>panel.gravity===x||panel.combined===x);
+      flex.push('<p class="fxnote"><b>'+key+' · '+x.label+'　'+x.k.service+'</b></p>',
+        fxl('标准荷载','q_k=G_i+\\lambda_i q_{var,k}',f4(f.dead)+'+'+f4(f.share)+'\\times ('+f4(x.k.vs)+')',f4(x.signed)+'\\,\\mathrm{kPa}'),
+        fxl('弯曲刚度',r.strip?'D=Et_e^3/12':'D=\\frac{Et_e^3}{12(1-\\nu^2)}',
+          '\\frac{'+p.E+'\\times '+f3(x.t)+'^3}{12'+(r.strip?'':'(1-'+p.nu+'^2)')+'}',f2(x.D)+'\\,\\mathrm{N\\cdot mm}'),
+        thetaLine(x),
+        fxl('挠度','d=\\frac{\\mu |q_k|L^4}{D}\\eta',
+          '\\frac{'+r.mu.toFixed(5)+'\\times '+f4(Math.abs(x.signed))+'\\times 10^{-3}\\times '+r.L+'^4}{'+f2(x.D)+'}\\times '+f4(x.factor),f3(x.d)+'\\,\\mathrm{mm}'),
+        fxl('利用率','d/d_{lim}',f3(x.d)+'/'+f3(x.limit),f3(x.ratio),x.ratio>1?'ng':'ok'));
+    }
+    step('自重与组合挠度 · 控制工况','按 JGJ 255 第 6 章计算，组合限值按 JG/T 231-2018 第 8.1.2 条，自重限值按项目模板补充。各自列出利用率最高的工况。',flex);
+    renderSteps(steps);
+  }
+
   /* ===== 输出渲染 ===== */
   let renderQueued = false;
   function render() {
@@ -2212,6 +2574,7 @@ function tex2html(src) {
     }
     renderFigures(r);
     if (r.us) { renderASTM(p,r); return; }
+    if (r.roof) { renderRoof(p,r); return; }
 
     /* 结论：取各组挠度、各片强度的最大比值 */
     let maxF = 0, maxFg = 1;
@@ -2335,7 +2698,8 @@ function tex2html(src) {
 
   el.printBtn.addEventListener('click', () => window.print());
 
-  ['standard','thicknessBasis',
+  ['liveOn','snowOn'].forEach(id=>byId(id).addEventListener('change',()=>{syncOptions();render();}));
+  ['standard','thicknessBasis','roofAngle','roofLive','roofSnow',
    'ig', 'E', 'nu', 'gg', 'defdiv', 'gG', 'gw', 'gE', 'psE', 'psw',
    'support', 'spanSide', 'hole', 'supTop', 'supBot']
     .forEach(id => {
@@ -2394,15 +2758,19 @@ function tex2html(src) {
       return;
     }
 
-    if (k === 'wk') {
-      GSRAW.wk = t.value;
+    if (k === 'wk' || k === 'suction') {
+      GSRAW[k] = t.value;
       if (!commit) return;
       const v = Number(t.value);
+      if (roofMode() && (t.value.trim()==='' || !isFinite(v) || v<=0)) {
+        render();
+        return;
+      }
       if (t.value.trim() !== '' && isFinite(v) && (isASTM() ? v >= 0 : v > 0)) {
-        GS.wk = v;
-        GSRAW.wk = t.value.trim();
+        GS[k] = v;
+        GSRAW[k] = t.value.trim();
       } else {
-        GSRAW.wk = String(GS.wk);
+        GSRAW[k] = String(GS[k]);
       }
       render();
       return;
