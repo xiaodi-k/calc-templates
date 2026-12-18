@@ -32,7 +32,13 @@ console.log('PASS: PDF reference deflections and stresses; '+cases+' orientation
 
 (async()=>{
   const {chromium}=require('playwright');
-  const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);});
+  const server=http.createServer((req,res)=>{
+    const file=req.url.split('?')[0].slice(1);
+    if(['feedback-config.js','calc-admin.js','calc-projects.js'].includes(file)){
+      res.setHeader('Content-Type','application/javascript');res.end(fs.readFileSync(path.join(root,file)));return;
+    }
+    res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);
+  });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
   try {
     browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':undefined),headless:true});

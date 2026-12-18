@@ -1,12 +1,13 @@
 (function(){'use strict';
 const C=BaseCalc,$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=(n,d=3)=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
 let p=C.clone(C.DEFAULT),tab='basic',result,selectedCase='all',onlyFail=false,candidates=[],activeCase=0;
-try{let old=JSON.parse(localStorage.getItem('column-base-lab-v1'));if(old?.version===1)p=mergeData(old);}catch{}
+const privateSession=Boolean(window.CalcAdmin?.token());
+if(!privateSession)try{let old=JSON.parse(localStorage.getItem('column-base-lab-v1'));if(old?.version===1)p=mergeData(old);}catch{}
 const pages=[['basic','基本参数','定义柱截面、混凝土和设计内力。'],['anchors','锚栓群参数','底板、锚栓布置与双向加劲肋。'],['key','抗剪键参数','设置抗剪键截面、布置和焊缝群。'],['results','验算结果','多工况包络，定位控制项及对应公式。'],['report','计算书','完整输入、计算过程和逐项验算。'],['method','方法与对照','计算方法、适用范围及原软件算例对照。']];
 function get(path){return path.split('.').reduce((o,k)=>o?.[k],p);}function set(path,val){let ks=path.split('.'),o=p;for(let k of ks.slice(0,-1))o=o[k];o[ks.at(-1)]=val;}
 function mergeData(data){let out=C.clone(C.DEFAULT);function merge(to,from){for(let k of Object.keys(to)){if(k==='loads'){if(Array.isArray(from?.loads))to.loads=from.loads.slice(0,101).map((x,i)=>({name:String(x.name??'工况'+(i+1)),N:x.N,Vx:x.Vx,Vy:x.Vy,Mx:x.Mx,My:x.My,seismic:!!x.seismic}));}else if(to[k]&&typeof to[k]==='object')merge(to[k],from?.[k]);else if(from&&Object.prototype.hasOwnProperty.call(from,k))to[k]=from[k];}}merge(out,data);if(!data.controls?.momentConvention)out.controls.momentConvention='legacy';for(let k of ['wA','wAu','wAv','wIu','wIv'])if(data.key&&Number.isFinite(data.key[k]))out.key[k]=data.key[k];return out;}
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('show'),3000);}
-function save(){try{localStorage.setItem('column-base-lab-v1',JSON.stringify(p));$('#save-state').textContent='已保存到本地';}catch{$('#save-state').textContent='浏览器未允许自动保存';}}
+function save(){if(privateSession){$('#save-state').textContent='管理员 · 手动保存';return;}try{localStorage.setItem('column-base-lab-v1',JSON.stringify(p));$('#save-state').textContent='已保存到本地';}catch{$('#save-state').textContent='浏览器未允许自动保存';}}
 function field(path,label,unit='',note='',options=null){let value=get(path),id=path.replaceAll('.','-'),control=options?`<select id="${id}" data-path="${path}" aria-label="${label}">${options.map(x=>{let v=Array.isArray(x)?x[0]:x,t=Array.isArray(x)?x[1]:x;return `<option value="${esc(v)}" ${String(value)===String(v)?'selected':''}>${esc(t)}</option>`;}).join('')}</select>`:`<input id="${id}" data-path="${path}" type="number" step="any" value="${Number.isFinite(value)?value:''}" aria-label="${label}"><span class="unit">${unit}</span>`;return `<div class="field"><label for="${id}">${label}</label><div class="input-wrap">${control}</div>${note?`<small>${note}</small>`:''}</div>`;}
 function checkbox(path,label,note=''){return `<label class="check"><input type="checkbox" data-path="${path}" ${get(path)?'checked':''}><span>${label}${note?`<small class="faint"><br>${note}</small>`:''}</span></label>`;}
 function card(title,body,extra=''){return `<section class="card"><div class="card-head"><h2>${title}</h2>${extra}</div><div class="card-body">${body}</div></section>`;}
@@ -85,7 +86,23 @@ document.addEventListener('click',e=>{let row=e.target.closest('[data-case]');if
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-case]')){e.preventDefault();activeCase=+e.target.dataset.case;BaseViewer.setCase(activeCase);renderLoadDeck();}});
 document.addEventListener('click',async e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.preset){p=C.clone(b.dataset.preset==='original'?C.ORIGINAL:b.dataset.preset==='screen'?C.SCREEN:C.DEFAULT);selectedCase='all';calc();render();toast('已载入'+p.name);}if(b.dataset.deleteLoad!==undefined){p.loads.splice(Number(b.dataset.deleteLoad),1);calc();render();}if(b.id==='add-load'){p.loads.push({name:'组合工况'+(p.loads.length+1),N:0,Vx:0,Vy:0,Mx:0,My:0,seismic:false});calc();render();}if(b.id==='duplicate-load'&&p.loads.length){let c=C.clone(p.loads.at(-1));c.name+='（复制）';p.loads.push(c);calc();render();}if(b.id==='calculate-btn'){calc();render();toast(result.errors.length?'请修正输入':'已重新计算全部工况');}if(b.id==='export-btn')download(fileName()+'.json',JSON.stringify(p,null,2),'application/json');if(b.id==='import-btn')$('#import-file').click();if(b.id==='close-dialog')$('#candidate-dialog').close();if(b.dataset.design){if(result.errors.length)toast('请先修正当前输入');else showCandidates(b.dataset.design);}if(b.dataset.adopt!==undefined){p=C.clone(candidates[+b.dataset.adopt].p);calc();render();$('#candidate-dialog').close();toast('已采用候选，所有验算已重新计算');}if(b.id==='print-report')window.print();if(b.id==='download-report'){let style=document.querySelector('style[data-app-style]')?.textContent || await fetch('style.css').then(x=>x.text()).catch(()=> 'body{font-family:Arial,sans-serif}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:8px}.formula{padding:12px;background:#f5f5f5}');let mathStyle=document.querySelector('style[data-math-style]')?.textContent||await fetch('vendor/katex/katex-inline.css').then(r=>r.text());download(fileName()+'_计算书.html','<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>'+esc(p.name)+' · 计算书</title><style>'+style+mathStyle+'body{background:#fff;max-width:1050px;margin:auto}</style>'+reportHTML()+'</html>','text/html;charset=utf-8');}if(b.id==='csv-btn'){let a=[['项目','控制工况','数值','单位','限值','比较','利用率','结果'],...result.rows.map(r=>[r.group+' / '+r.label,r.caseName,r.value,r.unit,r.limit??'',r.kind==='min'?'>=':'<=',r.ratio??'',r.status==='pass'?'满足':r.status==='pending'?'需复核':'不满足'])],csv=a.map(r=>r.map(v=>'"'+String(typeof v==='string'&&/^[=+@-]/.test(v)?"'"+v:v).replaceAll('"','""')+'"').join(',')).join('\r\n');download(fileName()+'_验算.csv','\uFEFF'+csv,'text/csv;charset=utf-8');}});
 $('#import-file').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{if(f.size>1e6)throw Error('文件大于1MB');let data=JSON.parse(await f.text());if(data.version!==1||!data.loads)throw Error('参数文件格式不匹配');let next=mergeData(data),errors=C.validate(next);if(errors.length)throw Error(errors.join('；'));p=next;selectedCase='all';calc();render();toast('参数已导入');}catch(err){toast('导入失败：'+err.message);}e.target.value='';});
-window.addEventListener('hashchange',()=>{render();if(['basic','anchors','key'].includes(tab))$('#inputs-'+tab)?.scrollIntoView({block:'start',behavior:'instant'});});BaseViewer.init(focusInput,i=>{activeCase=i;renderLoadDeck();});calc();render();window.ColumnBaseApp={getState:()=>C.clone(p),getResult:()=>result,load:q=>{p=mergeData(q);calc();render();}};
+window.addEventListener('hashchange',()=>{render();if(['basic','anchors','key'].includes(tab))$('#inputs-'+tab)?.scrollIntoView({block:'start',behavior:'instant'});});BaseViewer.init(focusInput,i=>{activeCase=i;renderLoadDeck();});calc();render();
+window.calcProjectAdapter=P=>({
+  read(){
+    P.check(!C.validate(p).length);
+    return {model:C.clone(p),activeCase};
+  },
+  write(d){
+    P.check(d.model?.version===1 && Array.isArray(d.model.loads) && d.model.loads.length<=100);
+    const next=mergeData(d.model);
+    P.check(!C.validate(next).length);
+    p=next;selectedCase='all';onlyFail=false;
+    activeCase=Number.isInteger(d.activeCase)&&d.activeCase>=0&&d.activeCase<p.loads.length?d.activeCase:0;
+    BaseViewer.setCase(activeCase);calc();render();
+  }
+});
+
+window.ColumnBaseApp={getState:()=>C.clone(p),getResult:()=>result,load:q=>{p=mergeData(q);calc();render();}};
 })();
 
 

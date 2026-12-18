@@ -91,5 +91,5 @@ fire('print','click');assert.equal(printed,1);
 for(const m of html.matchAll(/(?:src|href)="(steel-beam-column-[^"]+)"/g))assert.ok(fs.existsSync(path.join(root,m[1].split('?')[0])));
 for(const s of [source,fs.readFileSync(path.join(root,'steel-beam-column-core.js'),'utf8')])assert(!/\bfetch\(|localStorage|XMLHttpRequest/.test(s),'no network or persistent data');
 assert.match(fs.readFileSync(path.join(root,'developing.html'),'utf8'),/href="steel-beam-column-demo.html"/);
-assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/3 个 demo/);
+assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/5 个 demo/);
 console.log('PASS DOM contracts: 13 section modes and dimensions, pending stability never passes, invalid/stale-result clearing, per-section state, decimal typing, rectangular box, hidden coefficients, reset, print, local links. Browser/layout unverified.');

@@ -304,6 +304,21 @@ function tex2html(src) {
     $('family').value='steel';$('product').value='profile';materialOptions();buildOptions();dimensionInputs();update();
   });
   $('print').addEventListener('click',()=>window.print());
+
+  window.calcProjectAdapter=P=>{
+    const ids=['family','grade','process','product','f02','N','Mx','My','Lx','Ly','bmx','bmy','btx','bty'];
+    return {
+      read:()=>({fields:P.read(ids),selected,dims,processes}),
+      write(d){
+        P.check(Object.hasOwn(sections,d.selected));
+        selected=d.selected;dims=P.like(d.dims,defaults);raw=structuredClone(dims);
+        processes={...d.processes};Object.assign(lastValid,structuredClone(defaults));
+        P.put(d.fields,['family']);materialOptions();buildOptions();dimensionInputs();
+        P.put(d.fields,ids);productOptions();update(true);
+      }
+    };
+  };
+
   materialOptions();buildOptions();dimensionInputs();update();
 })();
 

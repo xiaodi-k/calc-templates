@@ -27,9 +27,20 @@ footer{max-width:1280px;margin:auto;padding:0 24px 35px;color:#8794a4;font-size:
 @media print{nav,.actions,.controls,.toolbar,button{display:none!important}body{background:white}main{display:block}.inputs{display:none}.card{break-inside:avoid;box-shadow:none}.stage svg{max-height:430px}.notice{display:block}details{display:block}}
 
 .material{padding:10px 12px;border-radius:7px;background:#eef5ff;color:#315c8a;font-size:12px;line-height:1.8;margin:0}.displaybar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}.displaybar label{margin:0}.stage{background:linear-gradient(145deg,#fff,#f3f7fb)}.stage svg{touch-action:none;user-select:none;cursor:grab}.stage svg:active{cursor:grabbing}.legend{left:auto;bottom:auto;right:18px;top:20px;background:#ffffffed;border:1px solid #e3e9f0;box-shadow:0 3px 12px #142b4510;border-radius:6px;padding:10px 12px;color:#27384b;font-variant-numeric:tabular-nums;font-size:10px;min-width:94px}.legend-title{font-weight:600;margin-bottom:9px;white-space:nowrap}.legend-step{display:flex;height:17px;gap:8px;align-items:flex-start;line-height:1}.legend-step i{display:block;width:18px;height:17px;flex:none}.legend-step span{transform:translateY(-4px)}.legend-zero{margin-left:26px;line-height:1;transform:translateY(-4px)}@media(max-width:690px){.legend{right:9px;top:12px;padding:8px;min-width:80px;font-size:9px}.legend-step{height:14px}.legend-step i{height:14px;width:14px}.legend-zero{margin-left:22px}.toolbar{gap:5px}.toolbar button{padding:7px 9px}}
-</style></head><body>
+</style><script src="feedback-config.js"></script>
+<script src="calc-admin.js?v=20261218"></script>
+<style>
+ #project-tools[hidden]{display:none!important}
+ #project-tools{flex:0 0 auto;display:inline-flex;margin-left:auto;align-self:center}
+ .topbar:has(#project-tools:not([hidden])),.titleline:has(#project-tools:not([hidden])),header:has(>#project-tools:not([hidden])){flex-wrap:wrap;gap:10px}
+ .app-header:has(#project-tools:not([hidden])) .save-state{display:none}
+ .app-header:has(#project-tools:not([hidden])) :is(.actions,.header-actions){flex-wrap:wrap;gap:6px}
+ @media(max-width:1300px){.app-header:has(#project-tools:not([hidden])) .project-heading{display:none}}
+ @media print{#project-tools{display:none!important}}
+</style>
+</head><body>
 <header><nav><a href="developing.html">← developing</a><a href="index.html">计算模板</a></nav>
-<div class="titleline"><h1>内片玻璃 · 防撞有限元</h1><span class="badge">DEVELOPING / DEMO 01</span></div>
+<div class="titleline"><h1>内片玻璃 · 防撞有限元</h1><span class="badge">DEVELOPING / DEMO 01</span><span id="project-tools" hidden></span></div>
 <p class="subtitle">从输入到网格、求解与云图，全部在浏览器本地完成。</p>
 <p class="notice">普通幕墙内片的局部等效静力演示。演示荷载不代表上海地标或 IBC；不覆盖防坠落栏板、动态撞击、破碎、夹胶或中空腔共同作用。</p></header>
 <main>
@@ -82,7 +93,7 @@ footer{max-width:1280px;margin:auto;padding:0 24px 35px;color:#8794a4;font-size:
 <p><a href="https://doi.org/10.1186/s40323-020-00164-3" target="_blank" rel="noopener">BFS 单元方法参考 ↗</a> </p>
 <p>玻璃强度来源：<a href="https://www.mohurd.gov.cn/gongkai/zc/wjk/art/2015/art_17339_225292.html" target="_blank" rel="noopener">《建筑玻璃应用技术规程》JGJ 113-2015</a> 表 4.1.9（短期荷载）。AN / HS / FT 分别为退火、半钢化、钢化玻璃；按表列中部、边缘、端面强度分别显示，未加入特殊冲击荷载的许用应力修正。材料品种选择不等于安全玻璃适用性认定。</p></details></section>
 </div></main>
-<footer><span>developing · 独立研发演示，不作为正式计算模板</span><span>版本 1.2.2 · 2026-10-29</span></footer>
+<footer><span>developing · 独立研发演示，不作为正式计算模板</span><span>版本 1.3.2 · 2026-12-18</span></footer>
 <script id="fem-core">
 /* BFS rectangular C1 Kirchhoff plate, 4 DOFs/node: w, dw/dx, dw/dy, d2w/dxdy.
    Units: mm, N, MPa. 4x4 Gauss integration exactly integrates polynomial stiffness.
@@ -494,7 +505,7 @@ const PlateView=(()=>{
   const release=e=>{pointers.delete(e.pointerId);gesture=null;};plot.addEventListener('pointerup',release);plot.addEventListener('pointercancel',release);plot.addEventListener('lostpointercapture',release);
   plot.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.2,Math.min(8,zoom*Math.exp(-e.deltaY*.0015)));schedule();},{passive:false});
   plot.addEventListener('contextmenu',e=>e.preventDefault());
-  return {setModel,draw,setMode:m=>{mode=m;draw();},front:()=>{yaw=0;pitch=0;draw();},reset:()=>{yaw=-.48;pitch=.26;zoom=1;pan=[0,0];draw();},zoom:k=>{zoom=Math.max(.2,Math.min(8,zoom*k));draw();},cameraState:()=>({yaw,pitch,zoom,pan:[...pan]})};
+  return {setModel,draw,restoreCamera:c=>{({yaw,pitch,zoom,pan}=c);draw();},setMode:m=>{mode=m;draw();},front:()=>{yaw=0;pitch=0;draw();},reset:()=>{yaw=-.48;pitch=.26;zoom=1;pan=[0,0];draw();},zoom:k=>{zoom=Math.max(.2,Math.min(8,zoom*k));draw();},cameraState:()=>({yaw,pitch,zoom,pan:[...pan]})};
  }
  return {create,palette};
 })();
@@ -559,9 +570,25 @@ $('converge').addEventListener('click',()=>{
  });
 });
 $('download').addEventListener('click',()=>{
- if(!result)return;const data={demo:'inner-glass-impact-fem',version:'1.2.2',scope:'Linear elastic equivalent-static monolithic plate demo; strength references are not an impact compliance conclusion.',created:new Date().toISOString(),units:'mm, N, MPa',...result,q:Array.from(result.q)},url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='inner-glass-fem-demo-v1.2.2.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ if(!result)return;const data={demo:'inner-glass-impact-fem',version:'1.3.2',scope:'Linear elastic equivalent-static monolithic plate demo; strength references are not an impact compliance conclusion.',created:new Date().toISOString(),units:'mm, N, MPa',...result,q:Array.from(result.q)},url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='inner-glass-fem-demo-v1.3.2.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
+window.calcProjectAdapter=P=>{
+  const ids=[...inputIds,'auto','showDims','showLoads','showResults','meshLines','gain'];
+  return {
+    read:()=>({fields:P.read(ids),result:$('tabS').classList.contains('on')?'stress':'w',camera:view.cameraState()}),
+    write(d){
+      P.check(['stress','w'].includes(d.result));
+      P.put(d.fields,ids);
+      $('gainValue').textContent=$('gain').value+'×';
+      view.restoreCamera(P.like(d.camera,view.cameraState()));setMode(d.result);
+      changed();
+    }
+  };
+};
+
+
 run();
 })();
 </script>
+<script defer src="calc-projects.js?v=20261218" data-module="impact" data-version="1.3.2"></script>
 </body></html>

@@ -296,13 +296,24 @@
       .fx-frac { vertical-align: middle; }
     }
   </style>
+<script src="feedback-config.js"></script>
+<script src="calc-admin.js?v=20261218"></script>
+<style>
+ #project-tools[hidden]{display:none!important}
+ #project-tools{flex:0 0 auto;display:inline-flex;margin-left:auto;align-self:center}
+ .topbar:has(#project-tools:not([hidden])),.titleline:has(#project-tools:not([hidden])),header:has(>#project-tools:not([hidden])){flex-wrap:wrap;gap:10px}
+ .app-header:has(#project-tools:not([hidden])) .save-state{display:none}
+ .app-header:has(#project-tools:not([hidden])) :is(.actions,.header-actions){flex-wrap:wrap;gap:6px}
+ @media(max-width:1300px){.app-header:has(#project-tools:not([hidden])) .project-heading{display:none}}
+ @media print{#project-tools{display:none!important}}
+</style>
 </head>
 <body>
   <div class="topbar">
     <a class="back" href="index.html">← 返回首页</a>
     <h1>四边支承中空玻璃承载力计算（G.G+G.G）</h1>
     <span class="spacer"></span>
-    <button class="ghost" id="printBtn">打印 / 存 PDF</button>
+    <span id="project-tools" hidden></span><button class="ghost" id="printBtn">打印 / 存 PDF</button>
   </div>
 
   <main>
@@ -506,7 +517,7 @@
     公式与系数表取自 <code>Template_MathCAD\2.2 四边支承玻璃\2.2.2 中空玻璃计算（G.G+G.G）.xmcd</code>：
     弯矩系数 m、挠度系数 μ 按宽长比 a/b 插值，折减系数 η 按 θ = w·a⁴/(E·t⁴) 插值，均取规范附录表的线性插值。
     面板为四边简支，单位制 mm / N / MPa。
-    <span class="ver" style="display:block;margin-top:6px;opacity:.7;font-variant-numeric:tabular-nums">版本 1.5 · 2026-10-18 13:53</span>
+    <span class="ver" style="display:block;margin-top:6px;opacity:.7;font-variant-numeric:tabular-nums">版本 1.6 · 2026-12-18</span>
 </footer>
 
 <script>
@@ -1117,8 +1128,12 @@ function tex2html(src) {
   });
   document.getElementById('printBtn').addEventListener('click', () => window.print());
 
+
+  window.calcProjectAdapter=P=>({read:()=>({fields:P.read(ids)}),write(d){P.put(d.fields,ids);render();}});
+
   render();
 })();
 </script>
+<script defer src="calc-projects.js?v=20261218" data-module="ig" data-version="1.6"></script>
 </body>
 </html>

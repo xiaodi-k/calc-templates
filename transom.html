@@ -156,9 +156,20 @@ footer { width:100%; max-width:1280px; margin:24px auto 0; color:var(--muted); f
   .fx details { break-inside:avoid; }
 }
 </style>
+<script src="feedback-config.js"></script>
+<script src="calc-admin.js?v=20261218"></script>
+<style>
+ #project-tools[hidden]{display:none!important}
+ #project-tools{flex:0 0 auto;display:inline-flex;margin-left:auto;align-self:center}
+ .topbar:has(#project-tools:not([hidden])),.titleline:has(#project-tools:not([hidden])),header:has(>#project-tools:not([hidden])){flex-wrap:wrap;gap:10px}
+ .app-header:has(#project-tools:not([hidden])) .save-state{display:none}
+ .app-header:has(#project-tools:not([hidden])) :is(.actions,.header-actions){flex-wrap:wrap;gap:6px}
+ @media(max-width:1300px){.app-header:has(#project-tools:not([hidden])) .project-heading{display:none}}
+ @media print{#project-tools{display:none!important}}
+</style>
 </head>
 <body>
-<header class="topbar"><a class="back" href="index.html">← 首页</a><h1>横梁计算</h1><button id="print">打印 / 存 PDF</button></header>
+<header class="topbar"><a class="back" href="index.html">← 首页</a><h1>横梁计算</h1><span id="project-tools" hidden></span><button id="print">打印 / 存 PDF</button></header>
 <main>
 <section class="column inputs">
 <div class="cap">输入 INPUT</div>
@@ -204,7 +215,7 @@ footer { width:100%; max-width:1280px; margin:24px auto 0; color:var(--muted); f
 </div>
 </section>
 </main>
-<footer>范围：等截面单跨简支横梁，线弹性小变形，七类理想标准截面；不含连接、扭转、整体稳定及局部屈曲验算。<br>方法：依据用户提供的横梁计算书第 4.11.1～4.11.4 节；按要求统一材料挠度限值。原书项目截面替换为几何计算，钢梁自重亦计入重力弯矩。地震主导组合的伴随风使用 ψW。<br>版本 1.5.4 · 2026-10-24 18:53</footer>
+<footer>范围：等截面单跨简支横梁，线弹性小变形，七类理想标准截面；不含连接、扭转、整体稳定及局部屈曲验算。<br>方法：依据用户提供的横梁计算书第 4.11.1～4.11.4 节；按要求统一材料挠度限值。原书项目截面替换为几何计算，钢梁自重亦计入重力弯矩。地震主导组合的伴随风使用 ψW。<br>版本 1.6.4 · 2026-12-18</footer>
 <script id="calculation-core">
 /* Units: geometry mm; load kN/m = N/mm; force N; stress MPa. */
 (function(root){
@@ -468,7 +479,21 @@ document.querySelectorAll('input:not([data-key]),select').forEach(e=>e.addEventL
  if(key.startsWith('dim:'))dimState[$('shape').value][key.slice(4)]=v;else state[key]=v;render();
 }));
 $('print').addEventListener('click',()=>window.print());$('expand').addEventListener('click',()=>document.querySelectorAll('#formulas details').forEach(e=>e.open=true));$('collapse').addEventListener('click',()=>document.querySelectorAll('#formulas details').forEach(e=>e.open=false));
+window.calcProjectAdapter=P=>{
+  const keys=['shape','material',...ids];
+  return {
+    read:()=>({fields:P.read(keys),state,dims:dimState}),
+    write(d){
+      P.put(d.fields,keys);
+      Object.assign(state,P.like(d.state,state));Object.assign(dimState,P.like(d.dims,dimState));
+      render();
+    }
+  };
+};
+
+
 render();
 })();
 </script>
+<script defer src="calc-projects.js?v=20261218" data-module="transom" data-version="1.6.4"></script>
 </body></html>
