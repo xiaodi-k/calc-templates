@@ -25,9 +25,19 @@ function updateAdminControls(){
  $("feedback-trash-next").disabled=trashLoading||restoring||!trashMore;
  for(const control of trash.querySelectorAll("button[data-restore]"))control.disabled=restoring||trashLoading;
 }
+function adminTitle(text){
+ const summary=document.querySelector?.(".feedback-admin summary");
+ if(summary)summary.textContent=text;
+ const link=document.querySelector?.("#admin-link");
+ if(link)link.textContent=text;
+}
+const adminLink=document.querySelector?.("#admin-link");
+if(adminLink)adminLink.onclick=()=>{$("admin-login").open=true;};
+if(window.location?.hash==="#admin-login")$("admin-login").open=true;
 function clearAdmin(message="已退出"){
  adminEpoch++;trashRequest++;trash.hidden=true;trashList.replaceChildren();trashStatus.textContent="";trashOffset=0;trashLoading=false;restoring=false;
- authToken="";isAdmin=false;$("feedback-logout").hidden=true;
+ authToken="";isAdmin=false;
+ adminTitle("管理员登录");$("feedback-logout").hidden=true;
  $("feedback-admin-status").textContent=message;updateAdminControls();
 }
 async function adminRequest(payload,binary=false){
@@ -36,7 +46,7 @@ async function adminRequest(payload,binary=false){
  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload),cache:"no-store"});
  const data=binary&&response.ok?await response.blob():await response.json();
  if(epoch!==adminEpoch||!isAdmin)throw Error("管理员会话已变化");
- if(!response.ok){if([401,403].includes(response.status))clearAdmin("登录已失效，请重新登录管理员账号");throw Error(data.error||"操作失败，请重试");}
+  if(!response.ok){if([401,403].includes(response.status)){window.CalcAdmin?.clear();clearAdmin("登录已失效，请重新登录管理员账号");}throw Error(data.error||"操作失败，请重试");}
  return data;
 }
 function trashMessage(row,kind,inDeletedThread=false){
@@ -110,7 +120,7 @@ async function deleteMessage(kind,id){
   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken},body:JSON.stringify({action:"delete",kind,message_id:id})});
   const result=await response.json();
   if(!response.ok){
-   if([401,403].includes(response.status))clearAdmin("登录已失效，请重新登录管理员账号");
+   if([401,403].includes(response.status)){window.CalcAdmin?.clear();clearAdmin("登录已失效，请重新登录管理员账号");}
    throw Error(result.error||"删除失败，请重试");
   }
   if(kind==="thread"&&replyTo===id){form.hidden=true;replyTo=null;form.reset();clearFiles();}
@@ -216,10 +226,29 @@ $("feedback-admin-form").addEventListener("submit",async e=>{
  const identity=await check.json();
  if(loginEpoch!==adminEpoch)return;
  if(!check.ok||identity.is_admin!==true)throw Error(identity.error||"当前账号没有管理员权限");
- authToken=data.access_token;isAdmin=true;$("feedback-admin-status").textContent="已登录管理员，可管理留言及回收站";$("feedback-logout").hidden=false;updateAdminControls();
- }catch(e){if(loginEpoch===adminEpoch)clearAdmin(e.message);}finally{authenticating=false;loginButton.disabled=false;}
+ authToken=data.access_token;isAdmin=true;
+  const kept=window.CalcAdmin?.begin(data);
+  $("feedback-admin-status").textContent=kept?"已登录管理员，可在计算模块保存和加载项目":"已登录，浏览器未允许跨页面保持登录";
+  adminTitle("已登录管理员");$("feedback-logout").hidden=false;updateAdminControls();
+ }catch(e){if(loginEpoch===adminEpoch){window.CalcAdmin?.clear();clearAdmin(e.message);}}finally{authenticating=false;loginButton.disabled=false;}
 });
-$("feedback-logout").addEventListener("click",()=>clearAdmin());
+$("feedback-logout").addEventListener("click",()=>window.CalcAdmin ? CalcAdmin.logout() : clearAdmin());
+window.addEventListener?.("calc-admin-end",()=>clearAdmin());
+async function resumeAdmin(){
+ const token=window.CalcAdmin?.token(), epoch=adminEpoch;
+ if(!token)return;
+ try{
+  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"admin_status"}),cache:"no-store"});
+  const data=await response.json();
+  if(epoch!==adminEpoch||token!==CalcAdmin.token())return;
+  if(!response.ok||data.is_admin!==true){CalcAdmin.clear();return;}
+  authToken=token;isAdmin=true;
+  adminTitle("已登录管理员");
+  $("feedback-admin-status").textContent="已登录管理员，可在计算模块保存和加载项目";
+  $("feedback-logout").hidden=false;updateAdminControls();
+ }catch{if(epoch===adminEpoch){CalcAdmin.clear();clearAdmin("管理员连接失败，请重新登录");}}
+}
+resumeAdmin();
 if(!base||!publishable){status.textContent="留言服务尚未配置。";$("feedback-new").disabled=true;return;}
 captchaReady();load();
 })();

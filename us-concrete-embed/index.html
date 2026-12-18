@@ -11,14 +11,25 @@
   <link rel="stylesheet" href="report.css">
   <link rel="stylesheet" href="supplement.css">
   <link rel="stylesheet" href="../column-base/vendor/katex/katex-inline.css">
+<script src="../feedback-config.js"></script>
+<script src="../calc-admin.js?v=20261218"></script>
+<style>
+ #project-tools[hidden]{display:none!important}
+ #project-tools{flex:0 0 auto;display:inline-flex;margin-left:auto;align-self:center}
+ .topbar:has(#project-tools:not([hidden])),.titleline:has(#project-tools:not([hidden])),header:has(>#project-tools:not([hidden])){flex-wrap:wrap;gap:10px}
+ .app-header:has(#project-tools:not([hidden])) .save-state{display:none}
+ .app-header:has(#project-tools:not([hidden])) :is(.actions,.header-actions){flex-wrap:wrap;gap:6px}
+ @media(max-width:1300px){.app-header:has(#project-tools:not([hidden])) .project-heading{display:none}}
+ @media print{#project-tools{display:none!important}}
+</style>
 </head>
 <body>
   <header class="app-header">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">⌑</span><div><h1>美标混凝土埋件计算</h1><small>CONCRETE EMBED LAB</small></div></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">⌑</span><div><h1>美标混凝土埋件计算</h1><small>CONCRETE EMBED LAB · v2.1.0</small></div></div>
     <div class="project-heading"><small>ACI CODE-318-25 · SI 输入</small><strong id="project-title">矩形锚群</strong></div>
     <div class="header-actions">
       <span id="save-state" class="save-state"></span>
-      <button id="import-btn" type="button">导入</button>
+      <span id="project-tools" hidden></span><button id="import-btn" type="button">导入</button>
       <input id="import-file" type="file" accept=".json,application/json" hidden>
       <button id="export-btn" type="button">保存参数</button>
       <button id="report-btn" class="primary" type="button">计算书 ↗</button>
@@ -66,6 +77,7 @@
   <script src="report-math.js"></script>
   <script src="report.js"></script>
   <script src="supplement.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=20261218"></script>
+<script defer src="../calc-projects.js?v=20261218" data-module="embed" data-version="2.1.0"></script>
 </body>
 </html>

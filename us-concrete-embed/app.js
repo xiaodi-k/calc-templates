@@ -73,7 +73,8 @@
   function currentProject() {
     return {...state,supplement:window.EmbedSupplement?.snapshot?.(document) ?? state.supplement};
   }
-  try {
+  const privateSession=Boolean(window.CalcAdmin?.token());
+  if(!privateSession)try {
     const saved=localStorage.getItem(STORAGE);
     if(saved) {
       const raw=JSON.parse(saved);
@@ -94,6 +95,7 @@
   }
   function save() {
     clearTimeout(saveTimer);
+    if(privateSession){$('save-state').textContent='管理员 · 手动保存';return;}
     try {localStorage.setItem(STORAGE,JSON.stringify(currentProject())); $('save-state').textContent='已保存到本地';}
     catch {$('save-state').textContent='可下载保存';}
   }
@@ -372,6 +374,12 @@
     if(window.EmbedReport)window.EmbedReport.paper(document);
     else notify('论文对照模块未载入，请刷新页面。');
   });
+
+  window.calcProjectAdapter=()=>({
+    read:()=>({model:readState(currentProject())}),
+    write(d){replaceProject(readState(d.model));tab='node';paintFields();paintValues();save();}
+  });
+
   paintFields();
   if(window.EmbedViewer)viewer=window.EmbedViewer.create($('model-view'),selectInput);
   paintValues();

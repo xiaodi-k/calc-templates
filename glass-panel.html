@@ -446,13 +446,24 @@
       .figbox svg { max-height: 220px; }
     }
   </style>
+<script src="feedback-config.js"></script>
+<script src="calc-admin.js?v=20261218"></script>
+<style>
+ #project-tools[hidden]{display:none!important}
+ #project-tools{flex:0 0 auto;display:inline-flex;margin-left:auto;align-self:center}
+ .topbar:has(#project-tools:not([hidden])),.titleline:has(#project-tools:not([hidden])),header:has(>#project-tools:not([hidden])){flex-wrap:wrap;gap:10px}
+ .app-header:has(#project-tools:not([hidden])) .save-state{display:none}
+ .app-header:has(#project-tools:not([hidden])) :is(.actions,.header-actions){flex-wrap:wrap;gap:6px}
+ @media(max-width:1300px){.app-header:has(#project-tools:not([hidden])) .project-heading{display:none}}
+ @media print{#project-tools{display:none!important}}
+</style>
 </head>
 <body>
   <div class="topbar">
     <a class="back" href="index.html">← 返回首页</a>
     <h1>玻璃面板计算</h1>
     <span class="spacer"></span>
-    <button class="ghost" id="printBtn">打印 / 存 PDF</button>
+    <span id="project-tools" hidden></span><button class="ghost" id="printBtn">打印 / 存 PDF</button>
   </div>
 
   <main>
@@ -701,7 +712,7 @@
     t 各片玻璃厚、ts 胶片厚、空气层 A，均可在图上直接改）、荷载受力简图（自重 Dead Load 与
     风荷载 Wind Load，地震与冲击荷载不在图中表示）。
     </span><span id="usFooter" hidden>ASTM E1300-16 附录 X6 / X7 风荷载独立应力分析；默认直接采用输入厚度，X9 两片夹层采用 PVB 30°C / 3 秒、SGP 50°C / 3 秒剪切模量。边缘固定采用倒棱边许用应力。强度 1.0W、面板风挠度 0.42W 为项目设置。非 NFL 图表校核；适用条件及需复核项详见计算书。</span>
-    <span class="ver">版本 1.21.10 · 2026-12-17</span>
+    <span class="ver">版本 1.22.10 · 2026-12-18</span>
   </footer>
 
 <script>
@@ -2813,10 +2824,37 @@ function tex2html(src) {
     host.addEventListener('change', e => onFigEdit(e, true));
   });
 
+
+  window.calcProjectAdapter=P=>{
+    const ids=['cfg','support','spanSide','hole','standard','thicknessBasis','ig','supTop','supBot','E','nu','gg','defdiv','gG','gw','gE','psE','psw','roofAngle','liveOn','snowOn','roofLive','roofSnow'];
+    return {
+      read(){
+        const fields=P.read(ids);
+        fields.gw=cnWindFactor??fields.gw;
+        fields.spanSide=previousSpanSide??fields.spanSide;
+        return {fields,mode,gs:{...GS},plies:plyState.map(({t,type})=>({t,type}))};
+      },
+      write(d){
+        P.check(['basic','adv'].includes(d.mode) && ['SGP','PVB'].includes(d.gs.inter));
+        P.like(d.gs,GS);
+        P.check(Array.isArray(d.plies) && d.plies.length>0 && d.plies.length<=12);
+        const plies=d.plies.map(({t,type})=>{
+          P.check(Number.isFinite(t) && ['AN','HS','FT'].includes(type));
+          return {t,type,raw:String(t)};
+        });
+        cnWindFactor=null;previousSpanSide=null;mode=d.mode;applyMode();P.put(d.fields,ids);
+        Object.assign(GS,d.gs);
+        for(const k of Object.keys(GSRAW)) GSRAW[k]=String(['a','b'].includes(k)?GS[k]/1000:GS[k]);
+        plyState=plies;buildPlyCards();renderNow();
+      }
+    };
+  };
+
   applyMode();
   buildPlyCards();
   render();
 })();
 </script>
+<script defer src="calc-projects.js?v=20261218" data-module="glass" data-version="1.22.10"></script>
 </body>
 </html>

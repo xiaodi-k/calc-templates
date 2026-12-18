@@ -432,13 +432,24 @@
     .dlg-foot .pick { font-size: 12px; color: var(--muted); }
     .tpill { font-size: 12px; color: var(--in); margin-top: 6px; min-height: 1em; }
   </style>
+<script src="feedback-config.js"></script>
+<script src="calc-admin.js?v=20261218"></script>
+<style>
+ #project-tools[hidden]{display:none!important}
+ #project-tools{flex:0 0 auto;display:inline-flex;margin-left:auto;align-self:center}
+ .topbar:has(#project-tools:not([hidden])),.titleline:has(#project-tools:not([hidden])),header:has(>#project-tools:not([hidden])){flex-wrap:wrap;gap:10px}
+ .app-header:has(#project-tools:not([hidden])) .save-state{display:none}
+ .app-header:has(#project-tools:not([hidden])) :is(.actions,.header-actions){flex-wrap:wrap;gap:6px}
+ @media(max-width:1300px){.app-header:has(#project-tools:not([hidden])) .project-heading{display:none}}
+ @media print{#project-tools{display:none!important}}
+</style>
 </head>
 <body>
   <div class="topbar">
     <a class="back" href="index.html">← 返回首页</a>
     <h1>幕墙围护结构风荷载计算</h1>
     <span class="spacer"></span>
-    <button class="ghost" id="printBtn">打印 / 存 PDF</button>
+    <span id="project-tools" hidden></span><button class="ghost" id="printBtn">打印 / 存 PDF</button>
   </div>
 
   <main>
@@ -1475,14 +1486,51 @@ E.dlgOk.addEventListener('click',function(){
 });
 E.pickBtn.addEventListener('click', function () {
   E.dlgOk.disabled = false;
-  fillCities();
+  fillPeriods();
   E.dlg.showModal();
 });
 fillCities();
 
 drawSources();
 refresh();
-document.getElementById('verLine').textContent = '版本 1.3.1 · 2026-10-25 15:36';
+
+window.calcProjectAdapter=P=>{
+  const ids=Object.keys(readInput()).filter(k=>k!=='terr');
+  const coeffs=['ep','en','ip','inn'];
+  return {
+    read:()=>({fields:P.read(ids),terr:terrKey,advanced,manual:coeffs.filter(k=>manualCoefficients[k]),
+      linked:w50Linked,pick:pick && {prov:pick.prov,city:pick.city,period:pick.period}}),
+    write(d){
+      P.check(['A','B','C','D'].includes(d.terr) && typeof d.advanced==='boolean' && typeof d.linked==='boolean');
+      P.put(d.fields,ids);
+      terrKey=d.terr;advanced=d.advanced;w50Linked=d.linked;
+      manualCoefficients=Object.fromEntries(coeffs.filter(k=>d.manual.includes(k)).map(k=>[k,true]));
+      E.terSeg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===terrKey));
+      pick=null;E.pickInfo.textContent='';
+      if(d.pick){
+        const {prov,city,period}=d.pick;
+        P.check(Object.hasOwn(STATIONS,prov) && [10,50,100].includes(period));
+        E.pvSel.value=prov;rp=period;fillCities();
+        const gd=isGDLookup(), [town,district]=city.split(' · ');
+        const idx=gd?Object.keys(GD_CITIES).indexOf(town):STATIONS[prov].findIndex(r=>r[0]===city);
+        P.check(idx>=0);E.ctSel.value=idx;fillDistricts();
+        if(gd){
+          const j=GD_CITIES[gdCity()].findIndex(r=>r[0]===district);
+          P.check(j>=0);el('districtSel').value=j;
+        }
+        fillPeriods();
+        const row=curRow(),v=row[{10:1,50:2,100:3}[rp]];
+        P.check(Number.isFinite(v));
+        pick={prov,city:(gd?gdCity()+' · ':'')+row[0],period:rp,table:v,mapNote:gd?gdMapNote():''};
+        E.pickInfo.textContent='已采用：'+pick.prov+' · '+pick.city+'，'+rp+' 年，'+(gd?'广东表 7.2.1':'全国表 E.5')+'，表列 '+v.toFixed(2)+' kPa。'+pick.mapNote;
+      }
+      refresh();
+    }
+  };
+};
+
+document.getElementById('verLine').textContent = '版本 1.4.1 · 2026-12-18';
 </script>
+<script defer src="calc-projects.js?v=20261218" data-module="wind" data-version="1.4.1"></script>
 </body>
 </html>

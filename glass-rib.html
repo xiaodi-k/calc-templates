@@ -508,8 +508,19 @@ body.rib-mode .ios-sw{opacity:.5}
  body.rib-mode .inputs .card>.body{display:block}
  body.rib-mode footer{display:block}
 }
-</style></head><body>
-<div class="topbar"><a class="back" href="index.html">← 计算模板</a><h1>玻璃肋计算</h1><div class="spacer"></div><button class="ghost" id="export">导出 LaTeX</button><button id="print">打印 / PDF</button></div>
+</style><script src="feedback-config.js"></script>
+<script src="calc-admin.js?v=20261218"></script>
+<style>
+ #project-tools[hidden]{display:none!important}
+ #project-tools{flex:0 0 auto;display:inline-flex;margin-left:auto;align-self:center}
+ .topbar:has(#project-tools:not([hidden])),.titleline:has(#project-tools:not([hidden])),header:has(>#project-tools:not([hidden])){flex-wrap:wrap;gap:10px}
+ .app-header:has(#project-tools:not([hidden])) .save-state{display:none}
+ .app-header:has(#project-tools:not([hidden])) :is(.actions,.header-actions){flex-wrap:wrap;gap:6px}
+ @media(max-width:1300px){.app-header:has(#project-tools:not([hidden])) .project-heading{display:none}}
+ @media print{#project-tools{display:none!important}}
+</style>
+</head><body>
+<div class="topbar"><a class="back" href="index.html">← 计算模板</a><h1>玻璃肋计算</h1><div class="spacer"></div><span id="project-tools" hidden></span><button class="ghost" id="export">导出 LaTeX</button><button id="print">打印 / PDF</button></div>
 <main>
 <section class="inputs rib-panel"><div class="colcap in">输入 INPUT</div>
 <div class="card"><h2>玻璃肋截面</h2><div class="body"><div id="sectionFigure" class="diagram"></div><p class="hint">输入原配置片数及共用的单片厚度、种类；截面图和计算均按减去一片后的剩余玻璃，标注剩余总厚度。</p></div></div>
@@ -531,7 +542,7 @@ body.rib-mode .ios-sw{opacity:.5}
 
 <div class="card"><h2>荷载与内力</h2><div class="body" id="loads"></div></div>
 <div class="card"><h2>分步计算过程 · LaTeX</h2><div class="body"><div class="fx-tools"><button class="ghost mini" id="expand">全部展开</button><button class="ghost mini" id="collapse">全部收起</button></div><div id="fxSteps"></div></div></div>
-</section></main><footer>玻璃肋计算 · 版本 1.3.2 · 2026-10-25 12:37</footer><script>/* ===== 极简 LaTeX 渲染器（自包含，不依赖 MathJax / KaTeX） ===== */
+</section></main><footer>玻璃肋计算 · 版本 1.4.2 · 2026-12-18</footer><script>/* ===== 极简 LaTeX 渲染器（自包含，不依赖 MathJax / KaTeX） ===== */
 var TEX_GREEK = {
   alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε',
   zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'θ', iota: 'ι', kappa: 'κ',
@@ -967,6 +978,20 @@ function exportLatex(){
  return ['% 玻璃肋 1.3.2；仅验算减去一片后的截面，全设计荷载。','% 端部可靠抗扭；侧向支撑取决于连续可靠胶缝；连接及胶缝强度另行验算。','% 减片刚度采用指定的 n-1 等厚重组模型，胶片模量所有持荷时间共用。','\\section{玻璃肋计算}','支承：'+(s.mode==='hanging'?'吊式':'坐式')+'；荷载口径：'+(s.profile==='national'?'国标':'粤标')+'；胶片：'+s.inter+'，指定模量 '+s.G+' MPa。','配置 '+s.n+' 片，减去1片后按 '+lastResult.result.n+' 片计算。本章验算'+(lastResult.ok?'满足':'不满足')+'。',...sections(lastResult).flatMap(p=>['\\subsection{'+p.title+'}',p.note,...p.rows.map(q=>'\\['+q.sym+'\\qquad '+q.sub+'='+q.result+'\\]')])].join('\n\n');
 }
 $('export').onclick=()=>{const tx=exportLatex();if(!tx)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tx],{type:'text/plain;charset=utf-8'}));a.download='glass-rib.tex';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+
+window.ribProjectAdapter=P=>({
+  read:()=>({state:{...s}}),
+  write(d){
+    const v=P.like(d.state,s);
+    P.check(Number.isInteger(v.n) && v.n>=1 && v.n<=12);
+    const options={mode:['hanging','seated'],profile:['national','guangdong'],gravity:['rib','panel'],
+      restraint:['yes','no'],type:['AN','HS','FT'],inter:['PVB','SGP']};
+    for(const k in options)P.check(options[k].includes(v[k]));
+    Object.assign(s,v);render();
+  }
+});
+
 globalThis.RibPreview={state:s,render,sections,exportLatex,getResult:()=>lastResult};render();
 })();
-</script></body></html>
+</script><script defer src="calc-projects.js?v=20261218" data-module="rib" data-version="1.4.2"></script>
+</body></html>

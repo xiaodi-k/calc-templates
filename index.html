@@ -83,7 +83,7 @@
 <body>
   <div class="wrap">
     <h1>计算模板</h1>
-    <div class="home-meta"><p class="sub" id="count"></p><a href="#feedback">意见与建议 ↓</a></div>
+    <div class="home-meta"><p class="sub" id="count"></p><a href="#feedback">意见与建议 ↓</a><a href="#admin-login" id="admin-link">管理员登录</a></div>
 
     <ul id="list"></ul>
     <div class="empty" id="empty" hidden>
@@ -94,9 +94,9 @@
     <section aria-labelledby="developing-title" style="margin-top:28px">
       <h2 id="developing-title" style="font-size:17px;margin:0 0 12px">developing <span style="font-size:12px;font-weight:400;color:#8a6b32">研发演示</span></h2>
       <div class="card"><a href="developing.html">
-        <div class="top"><span class="idx">D</span><span class="name">计算实验室 · demo</span><span class="ver">v1.7.0</span></div>
+        <div class="top"><span class="idx">D</span><span class="name">计算实验室 · demo</span><span class="ver">v1.8.0</span></div>
         <div class="note">玻璃防撞、钢压弯构件、柱脚计算、幕墙结构表格查询及美标混凝土埋件计算。研发演示，不作为正式项目设计结果。</div>
-        <div class="meta">5 个 demo · 2026-11-27</div>
+        <div class="meta">5 个 demo · 2026-12-18</div>
       </a></div>
     </section>
 
@@ -128,7 +128,7 @@
       <p class="feedback-status" id="feedback-status" role="status" aria-live="polite">正在加载留言…</p>
       <div id="feedback-list" aria-label="公开留言列表"></div>
       <div class="feedback-footer"><span>原 GitHub Issues 留言不会删除，仍可查看历史记录。</span><a href="https://github.com/xiaodi-k/calc-templates/issues" target="_blank" rel="noopener noreferrer">历史留言 / GitHub 管理 ↗</a></div>
-      <details class="feedback-admin"><summary>管理员登录</summary><form id="feedback-admin-form"><input id="feedback-admin-email" type="email" autocomplete="username" placeholder="管理员邮箱" required><input id="feedback-admin-password" type="password" autocomplete="current-password" placeholder="密码" required><button class="feedback-button" type="submit">登录</button><button class="feedback-button" id="feedback-logout" type="button" hidden>退出登录</button><button class="feedback-button" id="feedback-trash-open" type="button" hidden>回收站</button><span id="feedback-admin-status" role="status"></span></form></details>
+      <details class="feedback-admin" id="admin-login"><summary>管理员登录</summary><p>登录后，在当前标签页打开计算模块，即可在右上角保存和加载站内项目。使用后请退出登录。</p><form id="feedback-admin-form"><input id="feedback-admin-email" type="email" autocomplete="username" placeholder="管理员邮箱" required><input id="feedback-admin-password" type="password" autocomplete="current-password" placeholder="密码" required><button class="feedback-button" type="submit">登录</button><button class="feedback-button" id="feedback-logout" type="button" hidden>退出登录</button><button class="feedback-button" id="feedback-trash-open" type="button" hidden>回收站</button><span id="feedback-admin-status" role="status"></span></form></details>
 <section id="feedback-trash" class="feedback-trash" aria-labelledby="feedback-trash-title" hidden>
 <div class="feedback-trash-header"><h3 id="feedback-trash-title">回收站 <span>仅管理员</span></h3><button class="feedback-button" id="feedback-trash-refresh" type="button">刷新</button><button class="feedback-button" id="feedback-trash-close" type="button">关闭</button></div>
 <p class="feedback-trash-note">查看和恢复已删除的留言、回复及附件。恢复留言不会恢复单独删除过的回复。</p>
@@ -172,36 +172,36 @@ const calcs = [
     name: "幕墙围护结构风荷载计算",
     file: "wind-load.html",
     note: "全国 / 广东规范切换 · 全国台站及广东 21 市区县基本风压查表 · 广东 50 年风压与台风条件分档 · 高层墙面负压最低高度 · 内外压及面积折减 · 采光顶查表参考与极值核定提示 · 分步公式与规范依据",
-    ver: "1.3.1",
-    date: "2026-10-25"
+    ver: "1.4.1",
+    date: "2026-12-18"
   },
   {
     name: "玻璃面板计算",
     file: "glass-panel.html",
     note: "高级国标模式按水平夹角切换立面与采光顶 · 采光顶均布活荷载、雪荷载、风压及风吸组合，按玻璃长期强度验算 · 10 种玻璃构造 · 四边、对边、四点支承 · PVB / SGP · 美标 ASTM E1300-16 风荷载独立应力法 · 图形输入与分步计算书",
-    ver: "1.21.10",
-    date: "2026-12-17"
+    ver: "1.22.10",
+    date: "2026-12-18"
   },
   {
     name: "立柱（竖梃）承载力计算",
     file: "mullion.html",
     note: "13 种截面（含对称工字形、C 形）· 单跨/双跨/悬臂/飞边悬臂 · 全国·广东·海外分项系数 · 碳钢按壁厚取强度（GB 50017-2017）· 高级模式可调立柱倾角 α（图随角度倾斜，计入自重与面板重力分量；α<75° 按采光顶龙骨加活荷载）· 尺寸与荷载直接改图上的标注 · 基础/高级双模式 · 分步公式 · 玻璃肋减片验算",
-    ver: "1.12.9",
-    date: "2026-10-25"
+    ver: "1.13.9",
+    date: "2026-12-18"
   },
   {
     name: "横梁计算",
     file: "transom.html",
     note: "七种标准截面（含 T 形、空心梯形）· 上部玻璃两点对称重力落点 · 上下板块梯形/三角形风荷载 · 图中输入跨度、板块高度、风压和落点 · 双向弯曲与挠度 · 钢 L/250、铝 L/180 · 分步公式",
-    ver: "1.5.4",
-    date: "2026-10-24"
+    ver: "1.6.4",
+    date: "2026-12-18"
   },
   {
     name: "玻璃肋计算",
     file: "mullion.html#glass-rib",
     note: "吊式弯扭稳定 / 坐式压弯稳定 · 并入立柱 · 直接减去一片验算 · 共用玻璃及胶片图形输入 · 分步公式与 LaTeX 导出",
-    ver: "1.3.2",
-    date: "2026-10-25"
+    ver: "1.4.2",
+    date: "2026-12-18"
   }
 ];
 
@@ -269,7 +269,8 @@ function render() {
 render();
 </script>
 <script src="feedback-config.js"></script>
+<script src="calc-admin.js?v=20261218"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<script src="feedback.js?v=20261104-admin-trash" defer></script>
+<script src="feedback.js?v=20261218" defer></script>
 </body>
 </html>

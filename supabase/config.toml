@@ -1,2 +1,6 @@
 [functions.feedback-submit-attachments]
 verify_jwt = false
+
+# Validates the access token with Auth and checks ADMIN_EMAIL on every request.
+[functions.calc-projects]
+verify_jwt = false
